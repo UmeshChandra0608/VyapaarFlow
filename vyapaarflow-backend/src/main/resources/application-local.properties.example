@@ -1,6 +1,7 @@
 # Copy this file to vyapaarflow-backend/application-local.properties
-# and replace the placeholder values with your local MySQL credentials.
+# and replace the placeholder values with your local MySQL and JWT settings.
 # NEVER commit application-local.properties to Git.
 
 spring.datasource.username=root
 spring.datasource.password=YOUR_MYSQL_PASSWORD
+app.security.jwt.secret=REPLACE_WITH_RANDOM_64_CHAR_LOCAL_JWT_SECRET

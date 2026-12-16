@@ -1,6 +1,9 @@
 package com.vyapaarflow.controller;
 
 import com.vyapaarflow.dto.HealthResponse;
+import com.vyapaarflow.security.CustomUserDetailsService;
+import com.vyapaarflow.security.JwtAuthenticationFilter;
+import com.vyapaarflow.security.JwtService;
 import com.vyapaarflow.security.SecurityConfig;
 import com.vyapaarflow.service.HealthService;
 import org.junit.jupiter.api.Test;
@@ -17,7 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(HealthController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, JwtAuthenticationFilter.class})
 class HealthControllerTest {
 
     @Autowired
@@ -25,6 +28,12 @@ class HealthControllerTest {
 
     @MockitoBean
     private HealthService healthService;
+
+    @MockitoBean
+    private JwtService jwtService;
+
+    @MockitoBean
+    private CustomUserDetailsService customUserDetailsService;
 
     @Test
     void healthEndpointIsPermittedAndReturnsWrappedPayload() throws Exception {
@@ -49,19 +58,23 @@ class HealthControllerTest {
     @Test
     void staticFrontendPathsAreNotBlockedBySecurity() throws Exception {
         mockMvc.perform(get("/"))
+                .andExpect(result -> assertNotEquals(401, result.getResponse().getStatus()))
                 .andExpect(result -> assertNotEquals(403, result.getResponse().getStatus()));
         mockMvc.perform(get("/index.html"))
+                .andExpect(result -> assertNotEquals(401, result.getResponse().getStatus()))
                 .andExpect(result -> assertNotEquals(403, result.getResponse().getStatus()));
         mockMvc.perform(get("/css/variables.css"))
+                .andExpect(result -> assertNotEquals(401, result.getResponse().getStatus()))
                 .andExpect(result -> assertNotEquals(403, result.getResponse().getStatus()));
         mockMvc.perform(get("/js/api.js"))
+                .andExpect(result -> assertNotEquals(401, result.getResponse().getStatus()))
                 .andExpect(result -> assertNotEquals(403, result.getResponse().getStatus()));
     }
 
     @Test
     void unauthenticatedNonPublicEndpointIsRejected() throws Exception {
         mockMvc.perform(get("/api/products"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

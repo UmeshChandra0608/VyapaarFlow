@@ -30,3 +30,13 @@ logs/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Backup archives & database dumps (NEVER commit backups or SQL dumps)
+*.zip
+*.7z
+*.tar.gz
+*.rar
+*.bak
+*.dump
+*.sql.gz
+backups/

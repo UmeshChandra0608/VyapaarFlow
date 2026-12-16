@@ -17,26 +17,49 @@
         </div>
 
         <nav class="sidebar-nav">
-            <div class="nav-section-label">System</div>
-            <a href="#" class="nav-item active">
-                <span>Environment &amp; API</span>
-                <span class="badge badge-success">P1</span>
-            </a>
+            <div class="nav-section-label">Overview &amp; AI</div>
+            <button type="button" class="nav-item active" data-view="dashboard-view">
+                <span>Dashboard &amp; Reports</span>
+                <span class="badge badge-success">Live</span>
+            </button>
+            <button type="button" class="nav-item" data-view="ai-view">
+                <span>AI Business Assistant</span>
+                <span class="badge badge-success">AI</span>
+            </button>
+            <button type="button" class="nav-item" data-view="agents-view">
+                <span>Automation Agents</span>
+                <span class="badge badge-neutral" id="pendingApprovalNavBadge">0</span>
+            </button>
 
-            <div class="nav-section-label">Core Modules (Upcoming)</div>
-            <span class="nav-item disabled"><span>Dashboard</span><span class="badge badge-neutral">P7</span></span>
-            <span class="nav-item disabled"><span>Auth &amp; Business</span><span class="badge badge-neutral">P2</span></span>
-            <span class="nav-item disabled"><span>Products &amp; Inventory</span><span class="badge badge-neutral">P3</span></span>
-            <span class="nav-item disabled"><span>Sales &amp; Billing</span><span class="badge badge-neutral">P4</span></span>
-            <span class="nav-item disabled"><span>Purchases</span><span class="badge badge-neutral">P4</span></span>
-            <span class="nav-item disabled"><span>Customers &amp; Credit</span><span class="badge badge-neutral">P5</span></span>
-            <span class="nav-item disabled"><span>Suppliers &amp; Payments</span><span class="badge badge-neutral">P5</span></span>
-            <span class="nav-item disabled"><span>Reminders &amp; Expenses</span><span class="badge badge-neutral">P6</span></span>
-            <span class="nav-item disabled"><span>AI Assistant &amp; Agents</span><span class="badge badge-neutral">P8-9</span></span>
+            <div class="nav-section-label">Operations</div>
+            <button type="button" class="nav-item" data-view="inventory-view">
+                <span>Products &amp; Inventory</span>
+            </button>
+            <button type="button" class="nav-item" data-view="sales-view">
+                <span>Sales &amp; Billing</span>
+            </button>
+            <button type="button" class="nav-item" data-view="purchases-view">
+                <span>Purchases</span>
+            </button>
+            <button type="button" class="nav-item" data-view="parties-view">
+                <span>Customers &amp; Suppliers</span>
+            </button>
+            <button type="button" class="nav-item" data-view="finance-view">
+                <span>Payments &amp; Expenses</span>
+            </button>
+
+            <div class="nav-section-label">Administration</div>
+            <button type="button" class="nav-item" data-view="business-view">
+                <span>Business &amp; Settings</span>
+            </button>
+            <button type="button" class="nav-item" data-view="health-view">
+                <span>Environment &amp; API</span>
+            </button>
         </nav>
 
         <div class="sidebar-footer">
-            Phase 1 Foundation &middot; Multi-Tenant SME SaaS
+            <div id="sidebarBusinessLabel">Not signed in</div>
+            <button type="button" class="btn btn-sm hidden" id="logoutBtn" style="margin-top: 8px; width: 100%;">Sign Out</button>
         </div>
     </aside>
 
@@ -44,67 +67,807 @@
         <header class="topbar">
             <div class="topbar-left">
                 <button type="button" class="btn mobile-menu-btn" id="mobileMenuBtn">Menu</button>
-                <h1 class="page-title">Environment &amp; API Connectivity</h1>
+                <h1 class="page-title" id="pageTitle">Dashboard &amp; Reports</h1>
             </div>
             <div class="topbar-right">
-                <span class="badge badge-neutral" id="topbarStatusBadge">Initializing...</span>
-                <button type="button" class="btn btn-primary" id="checkHealthBtn">Verify Connection</button>
+                <span class="badge badge-neutral" id="topbarUserBadge">Not Signed In</span>
+                <span class="badge badge-neutral" id="topbarStatusBadge">Checking API...</span>
             </div>
         </header>
 
         <main class="content-container">
-            <div class="bento-grid">
-                <!-- Bento Hero Card: Live Backend + DB Verification -->
+            <!-- AUTHENTICATION VIEW -->
+            <section id="auth-view" class="bento-grid hidden">
+                <div class="card card-glass span-7">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Sign In or Register Your Business</h2>
+                            <p class="card-subtitle">Multi-tenant business workspace with BCrypt and JWT isolation.</p>
+                        </div>
+                        <span class="badge badge-neutral">Tenant Isolated</span>
+                    </div>
+
+                    <div class="tab-bar">
+                        <button type="button" class="tab-btn active" id="showLoginTabBtn">Sign In</button>
+                        <button type="button" class="tab-btn" id="showRegisterTabBtn">Register Business</button>
+                    </div>
+
+                    <div id="authFeedback" class="feedback-banner hidden"></div>
+
+                    <form id="loginForm">
+                        <div class="form-group">
+                            <label class="form-label" for="loginEmail">Email Address</label>
+                            <input type="email" class="form-input" id="loginEmail" required placeholder="owner@shop.in">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="loginPassword">Password</label>
+                            <input type="password" class="form-input" id="loginPassword" required placeholder="Enter your password">
+                        </div>
+                        <button type="submit" class="btn btn-primary" id="loginSubmitBtn">Sign In to VyapaarFlow</button>
+                    </form>
+
+                    <form id="registerForm" class="hidden">
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label class="form-label" for="regBusinessName">Business / Shop Name</label>
+                                <input type="text" class="form-input" id="regBusinessName" required placeholder="e.g. Shree Ganesh Kirana">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="regBusinessType">Business Category</label>
+                                <select class="form-input" id="regBusinessType" required>
+                                    <option value="GROCERY">Grocery &amp; Provision Store</option>
+                                    <option value="SUPERMARKET">Supermarket</option>
+                                    <option value="RETAIL">Retail &amp; Wholesale</option>
+                                    <option value="CLOTHING">Clothing Store</option>
+                                    <option value="ELECTRONICS">Electronics Store</option>
+                                    <option value="MEDICAL">Medical Store</option>
+                                    <option value="GENERAL">General Merchant</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="regOwnerName">Owner Full Name</label>
+                                <input type="text" class="form-input" id="regOwnerName" required placeholder="e.g. Rajesh Sharma">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="regPhone">Phone Number</label>
+                                <input type="text" class="form-input" id="regPhone" required placeholder="9876543210">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="regEmail">Owner Email</label>
+                                <input type="email" class="form-input" id="regEmail" required placeholder="owner@shop.in">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="regPassword">Password (min 8 chars)</label>
+                                <input type="password" class="form-input" id="regPassword" required minlength="8" placeholder="Minimum 8 characters">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="regAddress">Business Address (Optional)</label>
+                            <input type="text" class="form-input" id="regAddress" placeholder="Shop No, Market Road, City">
+                        </div>
+                        <button type="submit" class="btn btn-primary" id="registerSubmitBtn">Create Business Account</button>
+                    </form>
+                </div>
+
+                <div class="card span-5">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Integrated ERP &amp; AI Suite</h2>
+                            <p class="card-subtitle">Backed by MySQL 8.0 and local Ollama</p>
+                        </div>
+                    </div>
+                    <div class="kv-grid" style="grid-template-columns: 1fr;">
+                        <div class="kv-item">
+                            <div class="kv-label">Inventory &amp; Costing</div>
+                            <div class="kv-value">Weighted Average Cost &amp; Historical COGS Snapshots</div>
+                        </div>
+                        <div class="kv-item">
+                            <div class="kv-label">Billing &amp; Credit Ledgers</div>
+                            <div class="kv-value">Multi-Item Invoices, Partial Payments &amp; Party Ledgers</div>
+                        </div>
+                        <div class="kv-item">
+                            <div class="kv-label">Controlled AI Intelligence</div>
+                            <div class="kv-value">Deterministic Java Math + Ollama / Fallback</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- DASHBOARD & REPORTS VIEW -->
+            <section id="dashboard-view" class="hidden">
+                <div class="bento-grid">
+                    <div class="card span-3">
+                        <div class="kv-label">Today's Sales</div>
+                        <div class="kpi-value" id="dashTodaySales">-</div>
+                        <div class="kpi-meta" id="dashBusinessName">-</div>
+                    </div>
+                    <div class="card span-3">
+                        <div class="kv-label">Monthly Net Sales</div>
+                        <div class="kpi-value" id="dashNetSales">-</div>
+                        <div class="kpi-meta" id="dashSalesBreakdown">-</div>
+                    </div>
+                    <div class="card span-3">
+                        <div class="kv-label">Gross &amp; Net Profit</div>
+                        <div class="kpi-value" id="dashNetProfit">-</div>
+                        <div class="kpi-meta" id="dashProfitMeta">-</div>
+                    </div>
+                    <div class="card card-glass span-3">
+                        <div class="kv-label">Inventory Valuation</div>
+                        <div class="kpi-value" id="dashInventoryVal">-</div>
+                        <div class="kpi-meta" id="dashInventoryMeta">-</div>
+                    </div>
+
+                    <div class="card span-3">
+                        <div class="kv-label">Monthly Purchases</div>
+                        <div class="kpi-value" id="dashPurchases">-</div>
+                        <div class="kpi-meta">Stock asset additions</div>
+                    </div>
+                    <div class="card span-3">
+                        <div class="kv-label">Operating Expenses</div>
+                        <div class="kpi-value" id="dashExpenses">-</div>
+                        <div class="kpi-meta">Current month</div>
+                    </div>
+                    <div class="card span-3">
+                        <div class="kv-label">Customer Outstanding</div>
+                        <div class="kpi-value" id="dashCustomerDue">-</div>
+                        <div class="kpi-meta">Receivables balance</div>
+                    </div>
+                    <div class="card span-3">
+                        <div class="kv-label">Supplier Outstanding</div>
+                        <div class="kpi-value" id="dashSupplierDue">-</div>
+                        <div class="kpi-meta">Payables balance</div>
+                    </div>
+
+                    <section class="card span-6">
+                        <div class="card-header">
+                            <div>
+                                <h2 class="card-title">Best-Selling Products (Current Month)</h2>
+                                <p class="card-subtitle">Calculated from historical sale items</p>
+                            </div>
+                            <button type="button" class="btn btn-sm" id="refreshDashboardBtn">Refresh</button>
+                        </div>
+                        <div class="data-table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                <tr><th>Product</th><th>Units Sold</th><th>Revenue</th><th>Profit</th></tr>
+                                </thead>
+                                <tbody id="dashTopProductsBody"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="card span-6">
+                        <div class="card-header">
+                            <div>
+                                <h2 class="card-title">Low-Stock Alerts &amp; Expense Breakdown</h2>
+                                <p class="card-subtitle">Live database threshold &amp; expense summary</p>
+                            </div>
+                        </div>
+                        <div class="kv-label">Low-Stock Products</div>
+                        <div class="data-table-wrap" style="margin: 6px 0 14px;">
+                            <table class="data-table">
+                                <thead><tr><th>SKU</th><th>Product</th><th>Available</th><th>Min</th></tr></thead>
+                                <tbody id="dashLowStockBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="kv-label">Monthly Expenses by Category</div>
+                        <div class="data-table-wrap" style="margin-top: 6px;">
+                            <table class="data-table">
+                                <thead><tr><th>Category</th><th>Current Month</th></tr></thead>
+                                <tbody id="dashExpenseBody"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </section>
+
+            <!-- AI BUSINESS ASSISTANT VIEW -->
+            <section id="ai-view" class="hidden">
+                <div class="bento-grid">
+                    <div class="card span-3">
+                        <div class="kv-label">Data Source</div>
+                        <div style="margin: 6px 0;"><span class="badge badge-success" id="aiDataModeBadge">LIVE_DB</span></div>
+                        <div class="kpi-meta" id="aiDataNoticeText">Connected to live MySQL business records</div>
+                    </div>
+                    <div class="card span-3">
+                        <div class="kv-label">Monthly Net Sales</div>
+                        <div class="kpi-value" id="kpiNetSales">-</div>
+                        <div class="kpi-meta" id="kpiMomGrowth">-</div>
+                    </div>
+                    <div class="card span-3">
+                        <div class="kv-label">Net Operating Profit</div>
+                        <div class="kpi-value" id="kpiNetProfit">-</div>
+                        <div class="kpi-meta" id="kpiProfitMargin">-</div>
+                    </div>
+                    <div class="card card-glass span-3">
+                        <div class="kv-label">AI Provider Status</div>
+                        <div style="margin: 6px 0;"><span class="badge badge-neutral" id="aiProviderBadge">Checking...</span></div>
+                        <div class="kpi-meta" id="aiProviderMessage">-</div>
+                    </div>
+
+                    <section class="card card-glass span-7">
+                        <div class="card-header">
+                            <div>
+                                <h2 class="card-title">AI Business Assistant</h2>
+                                <p class="card-subtitle">Queries actual database records via deterministic Java services + Ollama/fallback.</p>
+                            </div>
+                            <button type="button" class="btn btn-sm" id="refreshOverviewBtn">Refresh</button>
+                        </div>
+
+                        <form id="aiChatForm" class="inline-form-row">
+                            <input type="text" class="form-input" id="aiQuestionInput" required
+                                   placeholder="e.g. What were my total sales today or what is my net profit?">
+                            <button type="submit" class="btn btn-primary" id="aiAskBtn">Analyze</button>
+                        </form>
+
+                        <div class="chip-row">
+                            <button type="button" class="chip-btn" data-prompt="What is my current net profit and margin?">Net Profit &amp; Margin</button>
+                            <button type="button" class="chip-btn" data-prompt="Which products are running low and need restocking?">Low-Stock Items</button>
+                            <button type="button" class="chip-btn" data-prompt="Which customers have outstanding payments?">Customer Receivables</button>
+                            <button type="button" class="chip-btn" data-prompt="How much do I owe suppliers?">Supplier Payables</button>
+                            <button type="button" class="chip-btn" data-prompt="What were my total sales today and best-selling products?">Sales &amp; Top Products</button>
+                            <button type="button" class="chip-btn" data-prompt="Summarize my business performance">Business Summary</button>
+                        </div>
+
+                        <div id="aiResponsePanel" class="ai-result-panel hidden">
+                            <div class="ai-result-meta">
+                                <span class="badge badge-neutral" id="respIntentBadge">-</span>
+                                <span class="badge badge-success" id="respProviderBadge">-</span>
+                                <span class="badge badge-success" id="respDataModeBadge">LIVE_DB</span>
+                            </div>
+                            <p class="ai-answer-text" id="respAnswerText"></p>
+                            <div class="kv-label">Verified Database Figures</div>
+                            <div class="kv-grid" id="respMetricsGrid" style="margin-top: 6px; margin-bottom: 12px;"></div>
+                            <div class="kv-label">Recommended Actions</div>
+                            <ul class="action-list" id="respActionsList"></ul>
+                        </div>
+                    </section>
+
+                    <section class="card span-5">
+                        <div class="card-header">
+                            <div>
+                                <h2 class="card-title">Live Insights &amp; Exposure</h2>
+                                <p class="card-subtitle">Automated findings from current records</p>
+                            </div>
+                        </div>
+                        <div class="kv-grid" style="margin-bottom: 14px;">
+                            <div class="kv-item">
+                                <div class="kv-label">Customer Outstanding</div>
+                                <div class="kv-value" id="kpiCustomerDue">-</div>
+                            </div>
+                            <div class="kv-item">
+                                <div class="kv-label">Supplier Outstanding</div>
+                                <div class="kv-value" id="kpiSupplierDue">-</div>
+                            </div>
+                        </div>
+                        <div class="kv-label">Key Insights</div>
+                        <ul class="action-list" id="overviewInsightsList" style="margin-bottom: 14px;"></ul>
+                        <div class="kv-label">Low-Stock Products</div>
+                        <div class="data-table-wrap" style="margin-top: 6px;">
+                            <table class="data-table">
+                                <thead><tr><th>Product</th><th>Available</th><th>Min</th></tr></thead>
+                                <tbody id="lowStockTableBody"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="card span-12">
+                        <div class="card-header">
+                            <div>
+                                <h2 class="card-title">Recent AI Query History</h2>
+                                <p class="card-subtitle">Persisted per business in MySQL (<span class="mono">ai_interaction</span>)</p>
+                            </div>
+                        </div>
+                        <div class="data-table-wrap">
+                            <table class="data-table">
+                                <thead><tr><th>Question</th><th>Intent</th><th>Provider</th><th>Data Mode</th><th>Summary</th></tr></thead>
+                                <tbody id="aiHistoryTableBody"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </section>
+
+            <!-- PRODUCTS & INVENTORY VIEW -->
+            <section id="inventory-view" class="hidden">
+                <div id="inventoryFeedback" class="feedback-banner hidden"></div>
+                <div class="bento-grid">
+                    <section class="card span-4">
+                        <div class="card-header"><div><h2 class="card-title">Add Category</h2></div></div>
+                        <form id="categoryForm">
+                            <div class="form-group">
+                                <label class="form-label" for="catName">Category Name</label>
+                                <input type="text" class="form-input" id="catName" required placeholder="e.g. Staples &amp; Grains">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="catDesc">Description</label>
+                                <input type="text" class="form-input" id="catDesc" placeholder="Optional">
+                            </div>
+                            <button type="submit" class="btn btn-primary">Create Category</button>
+                        </form>
+                    </section>
+
+                    <section class="card span-8">
+                        <div class="card-header"><div><h2 class="card-title">Add Product</h2></div></div>
+                        <form id="productForm">
+                            <div class="form-grid-3">
+                                <div class="form-group">
+                                    <label class="form-label" for="prodSku">SKU</label>
+                                    <input type="text" class="form-input" id="prodSku" required placeholder="RICE-25KG">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="prodName">Product Name</label>
+                                    <input type="text" class="form-input" id="prodName" required placeholder="Basmati Rice 25kg">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="prodCategory">Category</label>
+                                    <select class="form-input" id="prodCategory"><option value="">Uncategorized</option></select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="prodUnit">Unit</label>
+                                    <select class="form-input" id="prodUnit">
+                                        <option value="PCS">PCS</option>
+                                        <option value="KG">KG</option>
+                                        <option value="LITRE">LITRE</option>
+                                        <option value="BAG">BAG</option>
+                                        <option value="BOX">BOX</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="prodBuyPrice">Purchase Price</label>
+                                    <input type="number" step="0.01" min="0" class="form-input" id="prodBuyPrice" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="prodSellPrice">Selling Price</label>
+                                    <input type="number" step="0.01" min="0" class="form-input" id="prodSellPrice" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="prodOpeningStock">Opening Stock</label>
+                                    <input type="number" step="0.001" min="0" class="form-input" id="prodOpeningStock" value="0">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="prodMinStock">Reorder / Min Level</label>
+                                    <input type="number" step="0.001" min="0" class="form-input" id="prodMinStock" value="5" required>
+                                </div>
+                                <div class="form-group" style="justify-content: flex-end;">
+                                    <button type="submit" class="btn btn-primary">Add Product</button>
+                                </div>
+                            </div>
+                        </form>
+                    </section>
+
+                    <section class="card span-12">
+                        <div class="card-header">
+                            <div>
+                                <h2 class="card-title">Product Catalog &amp; Stock Levels</h2>
+                                <p class="card-subtitle">Real-time inventory with low-stock badges</p>
+                            </div>
+                            <div class="inline-form-row">
+                                <input type="text" class="form-input" id="prodSearchInput" placeholder="Search name or SKU...">
+                                <label class="form-label" style="white-space: nowrap;"><input type="checkbox" id="prodLowStockFilter"> Low stock only</label>
+                                <button type="button" class="btn btn-sm" id="filterProductsBtn">Filter</button>
+                            </div>
+                        </div>
+                        <div class="data-table-wrap">
+                            <table class="data-table">
+                                <thead><tr><th>SKU</th><th>Product</th><th>Category</th><th>Buy Price</th><th>Sell Price</th><th>Stock</th><th>Min</th><th>Status</th></tr></thead>
+                                <tbody id="productsTableBody"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="card span-5">
+                        <div class="card-header"><div><h2 class="card-title">Stock Adjustment (In / Out)</h2></div></div>
+                        <form id="stockAdjustForm">
+                            <div class="form-group">
+                                <label class="form-label" for="adjProduct">Product</label>
+                                <select class="form-input" id="adjProduct" required></select>
+                            </div>
+                            <div class="form-grid-2">
+                                <div class="form-group">
+                                    <label class="form-label" for="adjType">Movement Type</label>
+                                    <select class="form-input" id="adjType">
+                                        <option value="STOCK_IN">Stock In (+)</option>
+                                        <option value="STOCK_OUT">Stock Out (-)</option>
+                                        <option value="ADJUSTMENT_IN">Adjustment In (+)</option>
+                                        <option value="ADJUSTMENT_OUT">Adjustment Out (-)</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="adjQty">Quantity</label>
+                                    <input type="number" step="0.001" min="0.001" class="form-input" id="adjQty" required>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="adjNotes">Notes</label>
+                                <input type="text" class="form-input" id="adjNotes" placeholder="Reason for stock change">
+                            </div>
+                            <button type="submit" class="btn btn-primary">Apply Stock Movement</button>
+                        </form>
+                    </section>
+
+                    <section class="card span-7">
+                        <div class="card-header"><div><h2 class="card-title">Stock Movement History</h2></div></div>
+                        <div class="data-table-wrap">
+                            <table class="data-table">
+                                <thead><tr><th>Product</th><th>Type</th><th>Change</th><th>Balance After</th><th>Notes</th></tr></thead>
+                                <tbody id="movementsTableBody"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </section>
+
+            <!-- SALES & BILLING VIEW -->
+            <section id="sales-view" class="hidden">
+                <div id="salesFeedback" class="feedback-banner hidden"></div>
+                <div class="bento-grid">
+                    <section class="card span-12">
+                        <div class="card-header">
+                            <div>
+                                <h2 class="card-title">Create Sales Invoice</h2>
+                                <p class="card-subtitle">Transactional stock deduction, historical COGS snapshot, cash/UPI/credit support</p>
+                            </div>
+                            <button type="button" class="btn btn-sm" id="addSaleLineBtn">+ Add Line Item</button>
+                        </div>
+                        <form id="saleForm">
+                            <div class="form-grid-3">
+                                <div class="form-group">
+                                    <label class="form-label" for="saleCustomer">Customer</label>
+                                    <select class="form-input" id="saleCustomer"><option value="">Walk-in Customer</option></select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="salePaymentMethod">Payment Method</label>
+                                    <select class="form-input" id="salePaymentMethod">
+                                        <option value="CASH">Cash</option>
+                                        <option value="UPI">UPI</option>
+                                        <option value="CREDIT">Credit (Udhaar)</option>
+                                        <option value="BANK_TRANSFER">Bank Transfer</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="saleDiscount">Discount Amount</label>
+                                    <input type="number" step="0.01" min="0" class="form-input" id="saleDiscount" value="0">
+                                </div>
+                            </div>
+
+                            <div class="kv-label" style="margin-bottom: 6px;">Invoice Items</div>
+                            <div id="saleLinesContainer"></div>
+
+                            <div class="totals-strip">
+                                <div>Subtotal: <strong id="salePreviewSubtotal">₹0.00</strong></div>
+                                <div>Estimated Total: <strong id="salePreviewTotal">₹0.00</strong></div>
+                            </div>
+
+                            <div class="form-grid-2">
+                                <div class="form-group">
+                                    <label class="form-label" for="salePaidAmount">Paid Amount (leave blank for full Cash/UPI or 0 for Credit)</label>
+                                    <input type="number" step="0.01" min="0" class="form-input" id="salePaidAmount" placeholder="Auto">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="saleNotes">Invoice Notes</label>
+                                    <input type="text" class="form-input" id="saleNotes" placeholder="Optional">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary" id="submitSaleBtn">Complete Sale &amp; Generate Invoice</button>
+                        </form>
+                    </section>
+
+                    <section class="card span-12">
+                        <div class="card-header"><div><h2 class="card-title">Sales History</h2></div></div>
+                        <div class="data-table-wrap">
+                            <table class="data-table">
+                                <thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Method</th><th>Total</th><th>Paid</th><th>Status</th><th>Action</th></tr></thead>
+                                <tbody id="salesTableBody"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </section>
+
+            <!-- PURCHASES VIEW -->
+            <section id="purchases-view" class="hidden">
+                <div id="purchasesFeedback" class="feedback-banner hidden"></div>
+                <div class="bento-grid">
+                    <section class="card span-12">
+                        <div class="card-header">
+                            <div>
+                                <h2 class="card-title">Record Purchase</h2>
+                                <p class="card-subtitle">Increases inventory, updates weighted average cost, and tracks supplier payables</p>
+                            </div>
+                            <button type="button" class="btn btn-sm" id="addPurchaseLineBtn">+ Add Product Line</button>
+                        </div>
+                        <form id="purchaseForm">
+                            <div class="form-grid-3">
+                                <div class="form-group">
+                                    <label class="form-label" for="purSupplier">Supplier</label>
+                                    <select class="form-input" id="purSupplier" required></select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="purPaidAmount">Paid Now</label>
+                                    <input type="number" step="0.01" min="0" class="form-input" id="purPaidAmount" value="0">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="purPayMethod">Payment Method</label>
+                                    <select class="form-input" id="purPayMethod">
+                                        <option value="CASH">Cash</option>
+                                        <option value="UPI">UPI</option>
+                                        <option value="BANK_TRANSFER">Bank Transfer</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="kv-label" style="margin-bottom: 6px;">Purchased Products</div>
+                            <div id="purchaseLinesContainer"></div>
+
+                            <div class="totals-strip">
+                                <div>Purchase Total: <strong id="purchasePreviewTotal">₹0.00</strong></div>
+                            </div>
+                            <button type="submit" class="btn btn-primary" id="submitPurchaseBtn">Save Purchase &amp; Update Stock</button>
+                        </form>
+                    </section>
+
+                    <section class="card span-12">
+                        <div class="card-header"><div><h2 class="card-title">Purchase History</h2></div></div>
+                        <div class="data-table-wrap">
+                            <table class="data-table">
+                                <thead><tr><th>Invoice</th><th>Date</th><th>Supplier</th><th>Total</th><th>Paid</th><th>Balance Due</th><th>Status</th></tr></thead>
+                                <tbody id="purchasesTableBody"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </section>
+
+            <!-- CUSTOMERS & SUPPLIERS VIEW -->
+            <section id="parties-view" class="hidden">
+                <div id="partiesFeedback" class="feedback-banner hidden"></div>
+                <div class="bento-grid">
+                    <section class="card span-6">
+                        <div class="card-header"><div><h2 class="card-title">Add Customer</h2></div></div>
+                        <form id="customerForm">
+                            <div class="form-grid-2">
+                                <div class="form-group"><label class="form-label" for="custName">Name</label><input type="text" class="form-input" id="custName" required></div>
+                                <div class="form-group"><label class="form-label" for="custPhone">Phone</label><input type="text" class="form-input" id="custPhone" required></div>
+                            </div>
+                            <div class="form-group"><label class="form-label" for="custAddress">Address</label><input type="text" class="form-input" id="custAddress"></div>
+                            <button type="submit" class="btn btn-primary">Add Customer</button>
+                        </form>
+                    </section>
+
+                    <section class="card span-6">
+                        <div class="card-header"><div><h2 class="card-title">Add Supplier</h2></div></div>
+                        <form id="supplierForm">
+                            <div class="form-grid-2">
+                                <div class="form-group"><label class="form-label" for="suppName">Name</label><input type="text" class="form-input" id="suppName" required></div>
+                                <div class="form-group"><label class="form-label" for="suppPhone">Phone</label><input type="text" class="form-input" id="suppPhone" required></div>
+                            </div>
+                            <div class="form-group"><label class="form-label" for="suppAddress">Address</label><input type="text" class="form-input" id="suppAddress"></div>
+                            <button type="submit" class="btn btn-primary">Add Supplier</button>
+                        </form>
+                    </section>
+
+                    <section class="card span-6">
+                        <div class="card-header"><div><h2 class="card-title">Customers &amp; Receivables</h2></div></div>
+                        <div class="data-table-wrap">
+                            <table class="data-table">
+                                <thead><tr><th>Name</th><th>Purchases</th><th>Paid</th><th>Outstanding</th><th>Ledger</th></tr></thead>
+                                <tbody id="customersTableBody"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="card span-6">
+                        <div class="card-header"><div><h2 class="card-title">Suppliers &amp; Payables</h2></div></div>
+                        <div class="data-table-wrap">
+                            <table class="data-table">
+                                <thead><tr><th>Name</th><th>Purchases</th><th>Paid</th><th>Outstanding</th><th>Ledger</th></tr></thead>
+                                <tbody id="suppliersTableBody"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="card span-12 hidden" id="partyLedgerPanel">
+                        <div class="card-header">
+                            <div><h2 class="card-title" id="ledgerTitle">Party Ledger</h2></div>
+                            <button type="button" class="btn btn-sm" id="closeLedgerBtn">Close</button>
+                        </div>
+                        <div class="data-table-wrap">
+                            <table class="data-table">
+                                <thead><tr><th>Entry</th><th>Description</th><th>Debit</th><th>Credit</th><th>Balance After</th></tr></thead>
+                                <tbody id="ledgerTableBody"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </section>
+
+            <!-- PAYMENTS & EXPENSES VIEW -->
+            <section id="finance-view" class="hidden">
+                <div id="financeFeedback" class="feedback-banner hidden"></div>
+                <div class="bento-grid">
+                    <section class="card span-6">
+                        <div class="card-header"><div><h2 class="card-title">Record Customer Receipt / Supplier Payment</h2></div></div>
+                        <form id="paymentForm">
+                            <div class="form-grid-2">
+                                <div class="form-group">
+                                    <label class="form-label" for="payPartyType">Party Type</label>
+                                    <select class="form-input" id="payPartyType">
+                                        <option value="CUSTOMER">Customer Receipt</option>
+                                        <option value="SUPPLIER">Supplier Payment</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="payPartySelect">Select Party</label>
+                                    <select class="form-input" id="payPartySelect" required></select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="payAmount">Amount</label>
+                                    <input type="number" step="0.01" min="0.01" class="form-input" id="payAmount" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="payMethod">Method</label>
+                                    <select class="form-input" id="payMethod">
+                                        <option value="UPI">UPI</option>
+                                        <option value="CASH">Cash</option>
+                                        <option value="BANK_TRANSFER">Bank Transfer</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="payRef">Reference / UTR Number</label>
+                                <input type="text" class="form-input" id="payRef" placeholder="Optional">
+                            </div>
+                            <button type="submit" class="btn btn-primary">Record &amp; Allocate Payment</button>
+                        </form>
+                    </section>
+
+                    <section class="card span-6">
+                        <div class="card-header"><div><h2 class="card-title">Record Business Expense</h2></div></div>
+                        <form id="expenseForm">
+                            <div class="form-grid-2">
+                                <div class="form-group">
+                                    <label class="form-label" for="expCategory">Category</label>
+                                    <input type="text" class="form-input" id="expCategory" required placeholder="Rent, Electricity, Wages">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="expAmount">Amount</label>
+                                    <input type="number" step="0.01" min="0.01" class="form-input" id="expAmount" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="expMethod">Method</label>
+                                    <select class="form-input" id="expMethod">
+                                        <option value="CASH">Cash</option>
+                                        <option value="UPI">UPI</option>
+                                        <option value="BANK_TRANSFER">Bank Transfer</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="expDesc">Description</label>
+                                    <input type="text" class="form-input" id="expDesc" placeholder="Details">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Add Expense</button>
+                        </form>
+                    </section>
+
+                    <section class="card span-6">
+                        <div class="card-header"><div><h2 class="card-title">Payment History</h2></div></div>
+                        <div class="data-table-wrap">
+                            <table class="data-table">
+                                <thead><tr><th>Date</th><th>Type</th><th>Party</th><th>Method</th><th>Amount</th></tr></thead>
+                                <tbody id="paymentsTableBody"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="card span-6">
+                        <div class="card-header"><div><h2 class="card-title">Expense History</h2></div></div>
+                        <div class="data-table-wrap">
+                            <table class="data-table">
+                                <thead><tr><th>Date</th><th>Category</th><th>Method</th><th>Amount</th><th>Description</th></tr></thead>
+                                <tbody id="expensesTableBody"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </section>
+
+            <!-- AGENT AUTOMATION VIEW -->
+            <section id="agents-view" class="hidden">
+                <div class="notice-banner">
+                    <div>
+                        <strong>Controlled Agentic Automation:</strong> Agents evaluate your real database records. Sensitive external actions enter <strong>PENDING_APPROVAL</strong> and require explicit owner approval.
+                    </div>
+                    <span class="badge badge-neutral">Owner Controlled</span>
+                </div>
+
+                <div id="agentFeedback" class="feedback-banner hidden"></div>
+                <div class="agent-card-grid" id="agentCardsGrid"></div>
+
+                <section class="card">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Agent Execution History &amp; Approval Queue</h2>
+                            <p class="card-subtitle">Deduplicated per business/day in MySQL (<span class="mono">agent_task</span>)</p>
+                        </div>
+                        <button type="button" class="btn btn-sm" id="refreshAgentsBtn">Refresh</button>
+                    </div>
+                    <div class="data-table-wrap">
+                        <table class="data-table">
+                            <thead><tr><th>Agent</th><th>Title &amp; Summary</th><th>Dedup Key</th><th>Status</th><th>Actions</th></tr></thead>
+                            <tbody id="agentTasksTableBody"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </section>
+
+            <!-- BUSINESS PROFILE & SETTINGS VIEW -->
+            <section id="business-view" class="bento-grid hidden">
+                <section class="card span-6">
+                    <div class="card-header"><div><h2 class="card-title">Business Profile</h2></div></div>
+                    <div id="profileFeedback" class="feedback-banner hidden"></div>
+                    <form id="businessProfileForm">
+                        <div class="form-group"><label class="form-label" for="profBusinessName">Business Name</label><input type="text" class="form-input" id="profBusinessName" required></div>
+                        <div class="form-grid-2">
+                            <div class="form-group"><label class="form-label" for="profBusinessType">Business Type</label><input type="text" class="form-input" id="profBusinessType" required></div>
+                            <div class="form-group"><label class="form-label" for="profPhone">Phone</label><input type="text" class="form-input" id="profPhone" required></div>
+                        </div>
+                        <div class="form-grid-2">
+                            <div class="form-group"><label class="form-label" for="profEmail">Email</label><input type="email" class="form-input" id="profEmail"></div>
+                            <div class="form-group"><label class="form-label" for="profGst">GST Number</label><input type="text" class="form-input" id="profGst"></div>
+                        </div>
+                        <div class="form-group"><label class="form-label" for="profAddress">Address</label><input type="text" class="form-input" id="profAddress"></div>
+                        <button type="submit" class="btn btn-primary">Save Business Profile</button>
+                    </form>
+                </section>
+
+                <section class="card span-6">
+                    <div class="card-header"><div><h2 class="card-title">Credit, Payment, Tax &amp; Inventory Rules</h2></div></div>
+                    <div id="settingsFeedback" class="feedback-banner hidden"></div>
+                    <form id="businessSettingsForm">
+                        <div class="form-grid-2">
+                            <div class="form-group"><label class="form-label" for="setCurrency">Currency</label><input type="text" class="form-input" id="setCurrency" required></div>
+                            <div class="form-group"><label class="form-label" for="setCreditDays">Default Credit Days</label><input type="number" class="form-input" id="setCreditDays" min="0" max="365" required></div>
+                        </div>
+                        <div class="form-group"><label class="form-label" for="setUpiId">Owner UPI ID</label><input type="text" class="form-input" id="setUpiId" placeholder="merchant@upi"></div>
+                        <div class="form-group"><label class="form-label" for="setPayInstructions">Payment Instructions</label><input type="text" class="form-input" id="setPayInstructions"></div>
+                        <div class="form-grid-2">
+                            <div class="form-group"><label class="form-label" for="setTaxRate">Default Tax Rate (%)</label><input type="number" step="0.01" min="0" max="100" class="form-input" id="setTaxRate" required></div>
+                            <div class="form-group" style="justify-content: center;">
+                                <label class="form-label"><input type="checkbox" id="setTaxEnabled"> Enable GST/Tax</label>
+                                <label class="form-label"><input type="checkbox" id="setReminderEnabled"> Enable Payment Reminders</label>
+                                <label class="form-label"><input type="checkbox" id="setAllowNegativeStock"> Allow Negative Stock</label>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Save Settings</button>
+                    </form>
+                </section>
+            </section>
+
+            <!-- PHASE 1 SYSTEM HEALTH VIEW -->
+            <section id="health-view" class="bento-grid hidden">
                 <section class="card card-glass span-8">
                     <div class="card-header">
                         <div>
                             <h2 class="card-title">Live Spring Boot &amp; MySQL Verification</h2>
                             <p class="card-subtitle">Real-time response from <span class="mono">GET /api/health</span></p>
                         </div>
-                        <span class="badge badge-neutral">Phase 1 Active</span>
+                        <button type="button" class="btn btn-primary btn-sm" id="checkHealthBtn">Verify Connection</button>
                     </div>
-
                     <div class="kv-grid">
-                        <div class="kv-item">
-                            <div class="kv-label">Backend API Status</div>
-                            <div class="kv-value" id="backendStatusValue">-</div>
-                        </div>
-                        <div class="kv-item">
-                            <div class="kv-label">MySQL Connection</div>
-                            <div class="kv-value" id="dbStatusValue">-</div>
-                        </div>
-                        <div class="kv-item">
-                            <div class="kv-label">Active Database</div>
-                            <div class="kv-value mono" id="dbNameValue">-</div>
-                        </div>
-                        <div class="kv-item">
-                            <div class="kv-label">MySQL Server Version</div>
-                            <div class="kv-value mono" id="dbVersionValue">-</div>
-                        </div>
-                        <div class="kv-item">
-                            <div class="kv-label">Java Runtime</div>
-                            <div class="kv-value mono" id="javaVersionValue">-</div>
-                        </div>
-                        <div class="kv-item">
-                            <div class="kv-label">Last Verified</div>
-                            <div class="kv-value" id="lastCheckedValue">-</div>
-                        </div>
+                        <div class="kv-item"><div class="kv-label">Backend API Status</div><div class="kv-value" id="backendStatusValue">-</div></div>
+                        <div class="kv-item"><div class="kv-label">MySQL Connection</div><div class="kv-value" id="dbStatusValue">-</div></div>
+                        <div class="kv-item"><div class="kv-label">Active Database</div><div class="kv-value mono" id="dbNameValue">-</div></div>
+                        <div class="kv-item"><div class="kv-label">MySQL Server Version</div><div class="kv-value mono" id="dbVersionValue">-</div></div>
+                        <div class="kv-item"><div class="kv-label">Java Runtime</div><div class="kv-value mono" id="javaVersionValue">-</div></div>
+                        <div class="kv-item"><div class="kv-label">Last Verified</div><div class="kv-value" id="lastCheckedValue">-</div></div>
                     </div>
-
-                    <div class="status-banner" id="healthMessageBanner">
-                        Waiting for initial API health check...
-                    </div>
+                    <div class="status-banner" id="healthMessageBanner">Waiting for initial API health check...</div>
                 </section>
 
-                <!-- Bento Side Card: Backend Endpoint Config -->
                 <section class="card span-4">
-                    <div class="card-header">
-                        <div>
-                            <h2 class="card-title">API Endpoint Configuration</h2>
-                            <p class="card-subtitle">Point the HTML/JS client to your Spring Boot server</p>
-                        </div>
-                    </div>
-
+                    <div class="card-header"><div><h2 class="card-title">API Endpoint Configuration</h2></div></div>
                     <div class="form-group">
                         <label class="form-label" for="apiBaseInput">Backend Base URL</label>
                         <div class="inline-form-row">
@@ -112,67 +875,46 @@
                             <button type="button" class="btn" id="saveApiBaseBtn">Save</button>
                         </div>
                     </div>
-
-                    <div class="status-banner">
-                        Core business modules (Auth, Inventory, Billing, Credit Ledgers, Analytics) unlock progressively from Phase 2 onward without relying on hardcoded sample data.
-                    </div>
                 </section>
-
-                <!-- Bento Wide Table: Phase Checklist -->
-                <section class="card span-12">
-                    <div class="card-header">
-                        <div>
-                            <h2 class="card-title">Implementation Checklist</h2>
-                            <p class="card-subtitle">Module-by-module build plan</p>
-                        </div>
-                    </div>
-                    <div class="data-table-wrap">
-                        <table class="data-table">
-                            <thead>
-                            <tr>
-                                <th>Phase</th>
-                                <th>Module Scope</th>
-                                <th>Stack Layer</th>
-                                <th>Status</th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            <tr>
-                                <td>Phase 1</td>
-                                <td>Git setup, Spring Boot foundation, MySQL &amp; Flyway config, Frontend-Backend health link</td>
-                                <td>Spring Web, JDBC, Flyway, HTML/CSS/JS</td>
-                                <td><span class="badge badge-success">In Verification</span></td>
-                            </tr>
-                            <tr>
-                                <td>Phase 2</td>
-                                <td>Business registration, owner login, BCrypt, JWT, strict tenant isolation</td>
-                                <td>Spring Security, JPA, MySQL</td>
-                                <td><span class="badge badge-neutral">Pending</span></td>
-                            </tr>
-                            <tr>
-                                <td>Phase 3</td>
-                                <td>Categories, products, decimal units, stock movements, low-stock alerts</td>
-                                <td>JPA, Transactions, Inventory Service</td>
-                                <td><span class="badge badge-neutral">Pending</span></td>
-                            </tr>
-                            <tr>
-                                <td>Phase 4&ndash;7</td>
-                                <td>Sales billing, purchases, credit ledgers, payments, reminders, expenses, analytics</td>
-                                <td>Deterministic Java Financial Engine</td>
-                                <td><span class="badge badge-neutral">Pending</span></td>
-                            </tr>
-                            <tr>
-                                <td>Phase 8&ndash;10</td>
-                                <td>Generative AI assistant (Ollama), 7 controlled agents, E2E testing &amp; GitHub prep</td>
-                                <td>Java AI Tools, Schedulers, Audit Logs</td>
-                                <td><span class="badge badge-neutral">Pending</span></td>
-                            </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-            </div>
+            </section>
         </main>
+    </div>
+</div>
+
+<!-- PRINTABLE INVOICE MODAL -->
+<div id="invoiceModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title" id="invBusinessName">Invoice</h2>
+                <p class="card-subtitle" id="invBusinessMeta">-</p>
+            </div>
+            <div class="btn-row no-print">
+                <button type="button" class="btn btn-primary btn-sm" id="printInvoiceBtn">Print Invoice</button>
+                <button type="button" class="btn btn-sm" id="closeInvoiceBtn">Close</button>
+            </div>
+        </div>
+        <div class="kv-grid" style="margin-bottom: 14px;">
+            <div class="kv-item"><div class="kv-label">Invoice #</div><div class="kv-value mono" id="invNumber">-</div></div>
+            <div class="kv-item"><div class="kv-label">Customer</div><div class="kv-value" id="invCustomer">-</div></div>
+            <div class="kv-item"><div class="kv-label">Date &amp; Method</div><div class="kv-value" id="invDateMethod">-</div></div>
+            <div class="kv-item"><div class="kv-label">Status</div><div class="kv-value" id="invStatus">-</div></div>
+        </div>
+        <div class="data-table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Total</th></tr></thead>
+                <tbody id="invItemsBody"></tbody>
+            </table>
+        </div>
+        <div class="totals-strip" style="justify-content: flex-end;">
+            <div>Subtotal: <strong id="invSubtotal">-</strong></div>
+            <div>Discount: <strong id="invDiscount">-</strong></div>
+            <div>Tax: <strong id="invTax">-</strong></div>
+            <div>Total: <strong id="invTotal">-</strong></div>
+            <div>Paid: <strong id="invPaid">-</strong></div>
+            <div>Due: <strong id="invDue">-</strong></div>
+        </div>
+        <div class="status-banner" id="invPaymentNote"></div>
     </div>
 </div>
 

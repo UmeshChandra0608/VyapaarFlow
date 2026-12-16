@@ -17,14 +17,23 @@ VyapaarFlow/
 └── vyapaarflow-frontend/    # Vanilla HTML/CSS/JS business SaaS UI
 ```
 
-## Phase 1 Quick Start (Local Development)
+## Local Development Setup
 
 1. Ensure **MySQL Server 8.0** is running locally.
-2. Create local database credentials file (never committed to Git):
+2. Create local configuration file (gitignored — **never** commit to Git):
    - Copy `vyapaarflow-backend/src/main/resources/application-local.properties.example` to `vyapaarflow-backend/application-local.properties`
-   - Enter your local MySQL username and password.
+   - Set your local MySQL username/password (`spring.datasource.username`, `spring.datasource.password`)
+   - Set a strong random local JWT signing key (`app.security.jwt.secret`)
 3. Run the backend (from `vyapaarflow-backend/`):
    ```powershell
    & "C:\Users\vijay\.m2\wrapper\dists\apache-maven-3.10.2\029671b4cede4cdd1ecdf50317a87c5a891b68e78ab1d012b4086b815835387d\bin\mvn.cmd" spring-boot:run
    ```
 4. Open `http://localhost:8080/` in your browser (the frontend is served directly by Spring Boot).
+
+## Production Environment Variables
+
+In production, do not use `application-local.properties` or commit secrets. Configure these environment variables explicitly:
+
+- `JWT_SECRET` (**required**): strong, randomly generated secret key (application fails to start if missing, blank, or set to a placeholder)
+- `JWT_EXPIRATION_MS` (optional, default `86400000`)
+- `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` (MySQL datasource connection)
