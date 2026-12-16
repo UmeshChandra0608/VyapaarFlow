@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VyapaarFlow — Business Management Platform</title>
+    <link rel="stylesheet" href="./css/variables.css">
+    <link rel="stylesheet" href="./css/layout.css">
+    <link rel="stylesheet" href="./css/components.css">
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Primary Navigation">
+        <div class="sidebar-brand">
+            <div class="brand-mark">VF</div>
+            <span class="brand-name">VyapaarFlow</span>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="nav-section-label">System</div>
+            <a href="#" class="nav-item active">
+                <span>Environment &amp; API</span>
+                <span class="badge badge-success">P1</span>
+            </a>
+
+            <div class="nav-section-label">Core Modules (Upcoming)</div>
+            <span class="nav-item disabled"><span>Dashboard</span><span class="badge badge-neutral">P7</span></span>
+            <span class="nav-item disabled"><span>Auth &amp; Business</span><span class="badge badge-neutral">P2</span></span>
+            <span class="nav-item disabled"><span>Products &amp; Inventory</span><span class="badge badge-neutral">P3</span></span>
+            <span class="nav-item disabled"><span>Sales &amp; Billing</span><span class="badge badge-neutral">P4</span></span>
+            <span class="nav-item disabled"><span>Purchases</span><span class="badge badge-neutral">P4</span></span>
+            <span class="nav-item disabled"><span>Customers &amp; Credit</span><span class="badge badge-neutral">P5</span></span>
+            <span class="nav-item disabled"><span>Suppliers &amp; Payments</span><span class="badge badge-neutral">P5</span></span>
+            <span class="nav-item disabled"><span>Reminders &amp; Expenses</span><span class="badge badge-neutral">P6</span></span>
+            <span class="nav-item disabled"><span>AI Assistant &amp; Agents</span><span class="badge badge-neutral">P8-9</span></span>
+        </nav>
+
+        <div class="sidebar-footer">
+            Phase 1 Foundation &middot; Multi-Tenant SME SaaS
+        </div>
+    </aside>
+
+    <div class="main-area">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button type="button" class="btn mobile-menu-btn" id="mobileMenuBtn">Menu</button>
+                <h1 class="page-title">Environment &amp; API Connectivity</h1>
+            </div>
+            <div class="topbar-right">
+                <span class="badge badge-neutral" id="topbarStatusBadge">Initializing...</span>
+                <button type="button" class="btn btn-primary" id="checkHealthBtn">Verify Connection</button>
+            </div>
+        </header>
+
+        <main class="content-container">
+            <div class="bento-grid">
+                <!-- Bento Hero Card: Live Backend + DB Verification -->
+                <section class="card card-glass span-8">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Live Spring Boot &amp; MySQL Verification</h2>
+                            <p class="card-subtitle">Real-time response from <span class="mono">GET /api/health</span></p>
+                        </div>
+                        <span class="badge badge-neutral">Phase 1 Active</span>
+                    </div>
+
+                    <div class="kv-grid">
+                        <div class="kv-item">
+                            <div class="kv-label">Backend API Status</div>
+                            <div class="kv-value" id="backendStatusValue">-</div>
+                        </div>
+                        <div class="kv-item">
+                            <div class="kv-label">MySQL Connection</div>
+                            <div class="kv-value" id="dbStatusValue">-</div>
+                        </div>
+                        <div class="kv-item">
+                            <div class="kv-label">Active Database</div>
+                            <div class="kv-value mono" id="dbNameValue">-</div>
+                        </div>
+                        <div class="kv-item">
+                            <div class="kv-label">MySQL Server Version</div>
+                            <div class="kv-value mono" id="dbVersionValue">-</div>
+                        </div>
+                        <div class="kv-item">
+                            <div class="kv-label">Java Runtime</div>
+                            <div class="kv-value mono" id="javaVersionValue">-</div>
+                        </div>
+                        <div class="kv-item">
+                            <div class="kv-label">Last Verified</div>
+                            <div class="kv-value" id="lastCheckedValue">-</div>
+                        </div>
+                    </div>
+
+                    <div class="status-banner" id="healthMessageBanner">
+                        Waiting for initial API health check...
+                    </div>
+                </section>
+
+                <!-- Bento Side Card: Backend Endpoint Config -->
+                <section class="card span-4">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">API Endpoint Configuration</h2>
+                            <p class="card-subtitle">Point the HTML/JS client to your Spring Boot server</p>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="apiBaseInput">Backend Base URL</label>
+                        <div class="inline-form-row">
+                            <input type="url" class="form-input mono" id="apiBaseInput" placeholder="http://localhost:8080">
+                            <button type="button" class="btn" id="saveApiBaseBtn">Save</button>
+                        </div>
+                    </div>
+
+                    <div class="status-banner">
+                        Core business modules (Auth, Inventory, Billing, Credit Ledgers, Analytics) unlock progressively from Phase 2 onward without relying on hardcoded sample data.
+                    </div>
+                </section>
+
+                <!-- Bento Wide Table: Phase Checklist -->
+                <section class="card span-12">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Implementation Checklist</h2>
+                            <p class="card-subtitle">Module-by-module build plan</p>
+                        </div>
+                    </div>
+                    <div class="data-table-wrap">
+                        <table class="data-table">
+                            <thead>
+                            <tr>
+                                <th>Phase</th>
+                                <th>Module Scope</th>
+                                <th>Stack Layer</th>
+                                <th>Status</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr>
+                                <td>Phase 1</td>
+                                <td>Git setup, Spring Boot foundation, MySQL &amp; Flyway config, Frontend-Backend health link</td>
+                                <td>Spring Web, JDBC, Flyway, HTML/CSS/JS</td>
+                                <td><span class="badge badge-success">In Verification</span></td>
+                            </tr>
+                            <tr>
+                                <td>Phase 2</td>
+                                <td>Business registration, owner login, BCrypt, JWT, strict tenant isolation</td>
+                                <td>Spring Security, JPA, MySQL</td>
+                                <td><span class="badge badge-neutral">Pending</span></td>
+                            </tr>
+                            <tr>
+                                <td>Phase 3</td>
+                                <td>Categories, products, decimal units, stock movements, low-stock alerts</td>
+                                <td>JPA, Transactions, Inventory Service</td>
+                                <td><span class="badge badge-neutral">Pending</span></td>
+                            </tr>
+                            <tr>
+                                <td>Phase 4&ndash;7</td>
+                                <td>Sales billing, purchases, credit ledgers, payments, reminders, expenses, analytics</td>
+                                <td>Deterministic Java Financial Engine</td>
+                                <td><span class="badge badge-neutral">Pending</span></td>
+                            </tr>
+                            <tr>
+                                <td>Phase 8&ndash;10</td>
+                                <td>Generative AI assistant (Ollama), 7 controlled agents, E2E testing &amp; GitHub prep</td>
+                                <td>Java AI Tools, Schedulers, Audit Logs</td>
+                                <td><span class="badge badge-neutral">Pending</span></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>

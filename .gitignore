@@ -1,0 +1,32 @@
+# Compiled Java / Maven output
+vyapaarflow-backend/target/
+vyapaarflow-backend/.mvn/wrapper/maven-wrapper.jar
+*.class
+*.jar
+*.war
+*.ear
+
+# Local secrets & environment configuration (NEVER commit credentials)
+application-local.properties
+*.local.properties
+.env
+.env.*
+
+# Logs
+*.log
+logs/
+
+# IDEs & Editors
+.vscode/
+.idea/
+*.iml
+*.ipr
+*.iws
+.settings/
+.classpath
+.project
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
