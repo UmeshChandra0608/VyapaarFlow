@@ -46,6 +46,7 @@ public class JwtService {
                 .claim("uid", user.getUserId())
                 .claim("bid", user.getBusinessId())
                 .claim("role", user.getRole().name())
+                .claim("tv", user.getTokenVersion())
                 .issuedAt(now)
                 .expiration(expiry)
                 .signWith(signingKey)
@@ -68,11 +69,14 @@ public class JwtService {
         Claims claims = parseClaims(token);
         String subject = claims.getSubject();
         Long tokenBusinessId = claims.get("bid", Long.class);
+        Integer tokenVersion = claims.get("tv", Integer.class);
+        int effectiveTokenVersion = tokenVersion != null ? tokenVersion : 0;
         Date expiration = claims.getExpiration();
         return subject != null
                 && subject.equalsIgnoreCase(user.getEmail())
                 && tokenBusinessId != null
                 && tokenBusinessId.equals(user.getBusinessId())
+                && effectiveTokenVersion == user.getTokenVersion()
                 && expiration != null
                 && expiration.after(new Date());
     }

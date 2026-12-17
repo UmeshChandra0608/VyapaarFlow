@@ -10,7 +10,7 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * Spring Security principal carrying verified userId, businessId, and role.
+ * Spring Security principal carrying the authenticated user's id, tenant businessId, role, and tokenVersion.
  */
 public class AuthenticatedUser implements UserDetails {
 
@@ -21,6 +21,7 @@ public class AuthenticatedUser implements UserDetails {
     private final String passwordHash;
     private final UserRole role;
     private final boolean active;
+    private final int tokenVersion;
 
     public AuthenticatedUser(User user) {
         this.userId = user.getId();
@@ -30,6 +31,7 @@ public class AuthenticatedUser implements UserDetails {
         this.passwordHash = user.getPasswordHash();
         this.role = user.getRole();
         this.active = user.isActive();
+        this.tokenVersion = user.getTokenVersion();
     }
 
     public Long getUserId() { return userId; }
@@ -37,6 +39,7 @@ public class AuthenticatedUser implements UserDetails {
     public String getFullName() { return fullName; }
     public String getEmail() { return email; }
     public UserRole getRole() { return role; }
+    public int getTokenVersion() { return tokenVersion; }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
@@ -48,6 +51,15 @@ public class AuthenticatedUser implements UserDetails {
 
     @Override
     public String getUsername() { return email; }
+
+    @Override
+    public boolean isAccountNonExpired() { return true; }
+
+    @Override
+    public boolean isAccountNonLocked() { return true; }
+
+    @Override
+    public boolean isCredentialsNonExpired() { return true; }
 
     @Override
     public boolean isEnabled() { return active; }

@@ -70,6 +70,7 @@
                 <h1 class="page-title" id="pageTitle">Dashboard &amp; Reports</h1>
             </div>
             <div class="topbar-right">
+                <span class="badge badge-warning hidden" id="topbarDemoBadge">DEMO DATA</span>
                 <span class="badge badge-neutral" id="topbarUserBadge">Not Signed In</span>
                 <span class="badge badge-neutral" id="topbarStatusBadge">Checking API...</span>
             </div>
@@ -103,7 +104,47 @@
                             <label class="form-label" for="loginPassword">Password</label>
                             <input type="password" class="form-input" id="loginPassword" required placeholder="Enter your password">
                         </div>
-                        <button type="submit" class="btn btn-primary" id="loginSubmitBtn">Sign In to VyapaarFlow</button>
+                        <div class="auth-actions-row">
+                            <button type="submit" class="btn btn-primary" id="loginSubmitBtn">Sign In to VyapaarFlow</button>
+                            <button type="button" class="text-link-btn" id="showForgotPasswordBtn">Forgot Password?</button>
+                        </div>
+                    </form>
+
+                    <form id="forgotPasswordForm" class="hidden">
+                        <p class="card-subtitle" style="margin-bottom: 12px;">Enter your registered email address to request password reset instructions.</p>
+                        <div class="form-group">
+                            <label class="form-label" for="forgotEmail">Account Email Address</label>
+                            <input type="email" class="form-input" id="forgotEmail" required placeholder="owner@shop.in">
+                        </div>
+                        <div class="auth-actions-row">
+                            <button type="submit" class="btn btn-primary" id="forgotSubmitBtn">Request Reset Link</button>
+                            <div class="btn-row">
+                                <button type="button" class="text-link-btn" id="openResetFormLink">Enter Reset Token</button>
+                                <button type="button" class="text-link-btn" id="backToLoginFromForgot">Back to Sign In</button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <form id="resetPasswordForm" class="hidden">
+                        <p class="card-subtitle" style="margin-bottom: 12px;">Enter your single-use reset token and choose a new password (minimum 8 characters).</p>
+                        <div class="form-group">
+                            <label class="form-label" for="resetTokenInput">Reset Token</label>
+                            <input type="text" class="form-input mono" id="resetTokenInput" required placeholder="Paste reset token">
+                        </div>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label class="form-label" for="resetNewPassword">New Password (min 8 chars)</label>
+                                <input type="password" class="form-input" id="resetNewPassword" required minlength="8" placeholder="New password">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="resetConfirmPassword">Confirm New Password</label>
+                                <input type="password" class="form-input" id="resetConfirmPassword" required minlength="8" placeholder="Confirm password">
+                            </div>
+                        </div>
+                        <div class="auth-actions-row">
+                            <button type="submit" class="btn btn-primary" id="resetSubmitBtn">Reset Password</button>
+                            <button type="button" class="text-link-btn" id="backToLoginFromReset">Back to Sign In</button>
+                        </div>
                     </form>
 
                     <form id="registerForm" class="hidden">
@@ -256,6 +297,99 @@
                                 <thead><tr><th>Category</th><th>Current Month</th></tr></thead>
                                 <tbody id="dashExpenseBody"></tbody>
                             </table>
+                        </div>
+                    </section>
+
+                    <section class="card span-12">
+                        <div class="card-header">
+                            <div>
+                                <h2 class="card-title">Business Analysis &amp; GenAI-Assisted Graphs</h2>
+                                <p class="card-subtitle">Verified BigDecimal metrics plotted in SVG; GenAI recommends chart views and explains trends without inventing figures.</p>
+                            </div>
+                            <div class="btn-row">
+                                <select class="form-input" id="analyticsRangeSelect" style="width: auto;">
+                                    <option value="30d">Last 30 Days</option>
+                                    <option value="90d">Last 90 Days</option>
+                                    <option value="12m">Last 12 Months</option>
+                                    <option value="all">All Time</option>
+                                </select>
+                                <button type="button" class="btn btn-sm" id="refreshGraphsBtn">Reload Graphs</button>
+                            </div>
+                        </div>
+
+                        <form id="aiChartForm" class="inline-form-row">
+                            <input type="text" class="form-input" id="aiChartQuestionInput" required
+                                   placeholder="Ask for a graph (e.g. Show receivables ageing, revenue vs expenses, or top products)">
+                            <button type="submit" class="btn btn-primary" id="aiChartSubmitBtn">Analyze &amp; Plot</button>
+                        </form>
+
+                        <div class="chip-row">
+                            <button type="button" class="chip-btn ai-chart-chip" data-question="Show daily or monthly sales and collections trend">Sales Trend</button>
+                            <button type="button" class="chip-btn ai-chart-chip" data-question="Compare revenue vs expenses and net profit">Revenue vs Expenses</button>
+                            <button type="button" class="chip-btn ai-chart-chip" data-question="Which products generate the highest revenue and profit?">Product Performance</button>
+                            <button type="button" class="chip-btn ai-chart-chip" data-question="Show customer receivables ageing across 0-30, 31-60, 61-90, and 90+ days">Receivables Ageing</button>
+                            <button type="button" class="chip-btn ai-chart-chip" data-question="Which inventory items are low on stock?">Inventory Risk</button>
+                            <button type="button" class="chip-btn ai-chart-chip" data-question="Show outstanding supplier payables">Supplier Payables</button>
+                        </div>
+
+                        <div id="aiChartFeaturedWrap" class="bento-grid" style="margin-bottom: 16px;">
+                            <div class="chart-card span-7" id="aiFeaturedChartHost">
+                                <div class="chart-empty">Loading verified analytics graph...</div>
+                            </div>
+                            <div class="ai-result-panel span-5" style="margin-top: 0;">
+                                <div class="ai-result-meta">
+                                    <span class="badge badge-neutral" id="aiChartKeyBadge">salesTrend</span>
+                                    <span class="badge badge-warning" id="aiChartProviderBadge">DETERMINISTIC_FALLBACK</span>
+                                </div>
+                                <div class="kv-label">AI Chart Explanation</div>
+                                <p class="ai-answer-text" id="aiChartExplanationText">Loading explanation from verified backend records...</p>
+                                <div class="kv-label" id="aiChartValidationNote" style="margin-bottom: 6px;">-</div>
+                                <ul class="action-list" id="aiChartInsightsList"></ul>
+                            </div>
+                        </div>
+
+                        <div class="chart-grid" id="businessChartsGrid"></div>
+                    </section>
+
+                    <section class="card span-12 hidden" id="demoGuideCard">
+                        <div class="card-header">
+                            <div>
+                                <h2 class="card-title">Demo Business Guide — VyapaarFlow Demo Mart</h2>
+                                <p class="card-subtitle">Fictional demo tenant data across 12 months. Use the quick shortcuts below to inspect live sales, customer dues, stock alerts, graphs, reminders, and AI answers.</p>
+                            </div>
+                            <span class="badge badge-warning">DEMO DATA</span>
+                        </div>
+                        <div class="kv-grid" style="margin-bottom: 12px;">
+                            <div class="kv-item">
+                                <div class="kv-label">Sales &amp; Auto-Price</div>
+                                <div class="kpi-meta" style="margin-bottom: 8px;">Select <strong>Demo Rice 5kg</strong> (&#8377;350.00/unit) to watch live totals &amp; GST calculate cleanly.</div>
+                                <button type="button" class="btn btn-sm demo-nav-btn" data-view="sales-view">Open Sales &amp; Billing</button>
+                            </div>
+                            <div class="kv-item">
+                                <div class="kv-label">Inventory &amp; Stock Alerts</div>
+                                <div class="kpi-meta" style="margin-bottom: 8px;">Inspect low-stock alerts (Ghee, Cashew, Green Tea, Floor Cleaner), out-of-stock Olive Oil &amp; inactive items.</div>
+                                <button type="button" class="btn btn-sm demo-nav-btn" data-view="inventory-view">Open Products</button>
+                            </div>
+                            <div class="kv-item">
+                                <div class="kv-label">Customer Dues &amp; Suppliers</div>
+                                <div class="kpi-meta" style="margin-bottom: 8px;">Check party ledgers, overdue invoices across 0–90+ days, partial payments, and supplier payables.</div>
+                                <button type="button" class="btn btn-sm demo-nav-btn" data-view="parties-view">Open Customers &amp; Suppliers</button>
+                            </div>
+                            <div class="kv-item">
+                                <div class="kv-label">7 Agents &amp; Payment Reminders</div>
+                                <div class="kpi-meta" style="margin-bottom: 8px;">Approve drafted customer reminders bundled with the demo shop QR and demonstrate manual sharing.</div>
+                                <button type="button" class="btn btn-sm demo-nav-btn" data-view="agents-view">Open Automation Agents</button>
+                            </div>
+                            <div class="kv-item">
+                                <div class="kv-label">AI Business Assistant</div>
+                                <div class="kpi-meta" style="margin-bottom: 8px;">Ask about monthly sales, net operating profit, top products, overdue dues, or expense spikes.</div>
+                                <button type="button" class="btn btn-sm demo-nav-btn" data-view="ai-view">Open AI Assistant</button>
+                            </div>
+                            <div class="kv-item">
+                                <div class="kv-label">Payment QR &amp; Notifications</div>
+                                <div class="kpi-meta" style="margin-bottom: 8px;">Inspect the saved demo QR preview and honest WhatsApp / SMS / SMTP configuration status.</div>
+                                <button type="button" class="btn btn-sm demo-nav-btn" data-view="business-view">Open Business &amp; Settings</button>
+                            </div>
                         </div>
                     </section>
                 </div>
@@ -532,11 +666,20 @@
                             </div>
 
                             <div class="kv-label" style="margin-bottom: 6px;">Invoice Items</div>
+                            <div class="sale-line-header" aria-hidden="true">
+                                <span>Product</span>
+                                <span>Qty</span>
+                                <span>Selling Price / Unit</span>
+                                <span>Line Total</span>
+                                <span></span>
+                            </div>
                             <div id="saleLinesContainer"></div>
 
                             <div class="totals-strip">
                                 <div>Subtotal: <strong id="salePreviewSubtotal">₹0.00</strong></div>
-                                <div>Estimated Total: <strong id="salePreviewTotal">₹0.00</strong></div>
+                                <div>Discount: <strong id="salePreviewDiscount">₹0.00</strong></div>
+                                <div>Tax (<span id="salePreviewTaxRate">Off</span>): <strong id="salePreviewTax">₹0.00</strong></div>
+                                <div>Grand Total: <strong id="salePreviewTotal">₹0.00</strong></div>
                             </div>
 
                             <div class="form-grid-2">
@@ -800,6 +943,40 @@
                         </table>
                     </div>
                 </section>
+
+                <section class="card" style="margin-top: 16px;">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Customer Payment Reminders &amp; Shop Payment QR</h2>
+                            <p class="card-subtitle" id="reminderProviderNotice">Loading payment reminder provider status...</p>
+                        </div>
+                        <button type="button" class="btn btn-sm" id="refreshRemindersBtn">Refresh Reminders</button>
+                    </div>
+                    <div id="reminderQrSummary" class="qr-preview-box hidden">
+                        <img id="reminderQrPreviewImg" class="qr-preview-img" alt="Shop Payment QR">
+                        <div>
+                            <div class="kv-value" id="reminderQrLabel">Shop Payment QR Configured</div>
+                            <div class="kpi-meta" id="reminderQrMeta">-</div>
+                            <div class="btn-row" style="margin-top: 8px;">
+                                <button type="button" class="btn btn-sm" id="downloadReminderQrBtn">Download Shop QR</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="data-table-wrap">
+                        <table class="data-table">
+                            <thead><tr><th>Customer</th><th>Invoice / Due</th><th>Amount Due</th><th>Message &amp; QR</th><th>Status</th><th>Actions</th></tr></thead>
+                            <tbody id="remindersTableBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="kv-label" style="margin-top: 16px;">Notification Delivery &amp; Audit History</div>
+                    <div class="data-table-wrap" style="margin-top: 6px;">
+                        <table class="data-table">
+                            <thead><tr><th>Reminder #</th><th>Event</th><th>Details</th><th>Timestamp</th></tr></thead>
+                            <tbody id="deliveryHistoryTableBody"></tbody>
+                        </table>
+                    </div>
+                </section>
             </section>
 
             <!-- BUSINESS PROFILE & SETTINGS VIEW -->
@@ -842,6 +1019,69 @@
                         </div>
                         <button type="submit" class="btn btn-primary">Save Settings</button>
                     </form>
+                </section>
+
+                <section class="card span-12">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Shop Owner Payment QR Settings</h2>
+                            <p class="card-subtitle">Upload your shop's UPI/payment QR image (PNG, JPG, or WEBP, max 512 KB) to attach with approved customer payment reminders.</p>
+                        </div>
+                        <span class="badge badge-neutral" id="ownerQrStatusBadge">Not Configured</span>
+                    </div>
+                    <div id="qrFeedback" class="feedback-banner hidden"></div>
+                    <div class="form-grid-2">
+                        <div>
+                            <form id="paymentQrMetaForm">
+                                <div class="form-group">
+                                    <label class="form-label" for="qrPaymentDisplayName">Payment Display Name</label>
+                                    <input type="text" class="form-input" id="qrPaymentDisplayName" placeholder="e.g. Shree Ganesh Kirana Store">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="qrUpiId">Verified UPI ID (Optional)</label>
+                                    <input type="text" class="form-input" id="qrUpiId" placeholder="merchant@upi">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="qrInstructions">Customer Payment Note</label>
+                                    <input type="text" class="form-input" id="qrInstructions" placeholder="Scan QR and share UTR after payment">
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-sm">Save Payment Details</button>
+                            </form>
+
+                            <form id="paymentQrUploadForm" style="margin-top: 16px;">
+                                <div class="form-group">
+                                    <label class="form-label" for="ownerQrFileInput">Upload / Replace Payment QR Image</label>
+                                    <input type="file" class="form-input" id="ownerQrFileInput" accept="image/png,image/jpeg,image/webp" required>
+                                </div>
+                                <div class="btn-row">
+                                    <button type="submit" class="btn btn-primary btn-sm" id="uploadQrBtn">Upload QR Image</button>
+                                    <button type="button" class="btn btn-danger btn-sm hidden" id="removeQrBtn">Remove QR</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div>
+                            <div class="kv-label">Saved Shop QR Preview</div>
+                            <div id="ownerQrPreviewContainer" class="qr-preview-box">
+                                <div class="chart-empty" id="ownerQrEmptyText" style="width: 100%;">No payment QR uploaded yet. Upload your UPI/payment QR image on the left.</div>
+                                <img id="ownerQrPreviewImg" class="qr-preview-img hidden" alt="Owner Payment QR Preview">
+                                <div id="ownerQrPreviewMeta" class="hidden">
+                                    <div class="kv-value" id="ownerQrPreviewTitle">Shop Payment QR</div>
+                                    <div class="kpi-meta" id="ownerQrPreviewSub">-</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card span-12">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Notification Delivery Providers (WhatsApp, SMS &amp; Email)</h2>
+                            <p class="card-subtitle">Provider credentials are read strictly from server environment variables or ignored local configuration. Secrets are never displayed in the UI.</p>
+                        </div>
+                    </div>
+                    <div class="kv-grid" id="notificationChannelsGrid"></div>
                 </section>
             </section>
 

@@ -9,18 +9,38 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
 public record BusinessSettingsResponse(
         Long businessId,
         String currencyCode,
         Integer defaultCreditDays,
         String upiId,
+        String paymentDisplayName,
         String paymentInstructions,
         boolean taxEnabled,
         BigDecimal defaultTaxRate,
         boolean reminderEnabled,
-        boolean allowNegativeStock
+        boolean allowNegativeStock,
+        boolean paymentQrConfigured,
+        Instant paymentQrUpdatedAt
 ) {
+    public record PaymentQrResponse(
+            boolean configured,
+            String upiId,
+            String paymentDisplayName,
+            String paymentInstructions,
+            String mimeType,
+            String qrDataUrl,
+            Instant updatedAt
+    ) {}
+
+    public record PaymentQrMetaRequest(
+            @Size(max = 120) String upiId,
+            @Size(max = 120) String paymentDisplayName,
+            @Size(max = 500) String paymentInstructions
+    ) {}
+
     public record UpdateRequest(
             @NotBlank(message = "Currency code is required")
             @Size(max = 10)
@@ -33,6 +53,9 @@ public record BusinessSettingsResponse(
 
             @Size(max = 120)
             String upiId,
+
+            @Size(max = 120)
+            String paymentDisplayName,
 
             @Size(max = 500)
             String paymentInstructions,

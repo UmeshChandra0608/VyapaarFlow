@@ -3,11 +3,15 @@ package com.vyapaarflow.controller;
 import com.vyapaarflow.dto.ApiResponse;
 import com.vyapaarflow.dto.BusinessProfileResponse;
 import com.vyapaarflow.dto.BusinessSettingsResponse;
+import com.vyapaarflow.dto.BusinessSettingsResponse.PaymentQrMetaRequest;
+import com.vyapaarflow.dto.BusinessSettingsResponse.PaymentQrResponse;
 import com.vyapaarflow.service.BusinessService;
 import jakarta.validation.Valid;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * Exposes tenant-scoped business profile and operational settings endpoints.
@@ -44,5 +48,30 @@ public class BusinessController {
     public ResponseEntity<ApiResponse<BusinessSettingsResponse>> updateSettings(
             @Valid @RequestBody BusinessSettingsResponse.UpdateRequest request) {
         return ResponseEntity.ok(ApiResponse.ok("Business settings updated.", businessService.updateSettings(request)));
+    }
+
+    @GetMapping("/payment-qr")
+    public ResponseEntity<ApiResponse<PaymentQrResponse>> getPaymentQr() {
+        return ResponseEntity.ok(ApiResponse.ok("Payment QR settings loaded.", businessService.getPaymentQr()));
+    }
+
+    @PutMapping("/payment-qr/meta")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<ApiResponse<PaymentQrResponse>> updatePaymentQrMeta(
+            @Valid @RequestBody PaymentQrMetaRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok("Payment details updated.", businessService.updatePaymentQrMeta(request)));
+    }
+
+    @PostMapping(value = "/payment-qr", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<ApiResponse<PaymentQrResponse>> uploadPaymentQr(
+            @RequestParam("file") MultipartFile file) {
+        return ResponseEntity.ok(ApiResponse.ok("Owner payment QR uploaded.", businessService.uploadPaymentQr(file)));
+    }
+
+    @DeleteMapping("/payment-qr")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<ApiResponse<PaymentQrResponse>> removePaymentQr() {
+        return ResponseEntity.ok(ApiResponse.ok("Owner payment QR removed.", businessService.removePaymentQr()));
     }
 }

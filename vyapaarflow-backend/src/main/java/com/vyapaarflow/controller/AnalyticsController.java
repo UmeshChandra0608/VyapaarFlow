@@ -3,16 +3,17 @@ package com.vyapaarflow.controller;
 import com.vyapaarflow.ai.dto.BusinessContextSnapshot;
 import com.vyapaarflow.ai.service.BusinessDataContextProvider;
 import com.vyapaarflow.ai.service.DeterministicFinancialCalculator;
+import com.vyapaarflow.dto.AnalyticsGraphDtos.*;
 import com.vyapaarflow.dto.ApiResponse;
 import com.vyapaarflow.entity.Purchase;
 import com.vyapaarflow.entity.Sale;
 import com.vyapaarflow.repository.PurchaseRepository;
 import com.vyapaarflow.repository.SaleRepository;
 import com.vyapaarflow.security.TenantContext;
+import com.vyapaarflow.service.AnalyticsGraphService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -34,18 +35,34 @@ public class AnalyticsController {
     private final PurchaseRepository purchaseRepository;
     private final SaleRepository saleRepository;
     private final TenantContext tenantContext;
+    private final AnalyticsGraphService analyticsGraphService;
 
     public AnalyticsController(
             BusinessDataContextProvider contextProvider,
             DeterministicFinancialCalculator calculator,
             PurchaseRepository purchaseRepository,
             SaleRepository saleRepository,
-            TenantContext tenantContext) {
+            TenantContext tenantContext,
+            AnalyticsGraphService analyticsGraphService) {
         this.contextProvider = contextProvider;
         this.calculator = calculator;
         this.purchaseRepository = purchaseRepository;
         this.saleRepository = saleRepository;
         this.tenantContext = tenantContext;
+        this.analyticsGraphService = analyticsGraphService;
+    }
+
+    @GetMapping("/graphs")
+    public ResponseEntity<ApiResponse<BusinessGraphsResponse>> getGraphs(
+            @RequestParam(defaultValue = "30d") String range) {
+        return ResponseEntity.ok(ApiResponse.ok("Business analysis graphs loaded.",
+                analyticsGraphService.getBusinessGraphs(range)));
+    }
+
+    @PostMapping("/ai-chart")
+    public ResponseEntity<ApiResponse<AiChartResponse>> aiChart(@Valid @RequestBody AiChartRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok("Business analysis chart generated.",
+                analyticsGraphService.analyzeWithAiChart(request)));
     }
 
     @GetMapping("/dashboard")

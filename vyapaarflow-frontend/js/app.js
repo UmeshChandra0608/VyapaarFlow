@@ -1,8 +1,10 @@
 import {
     approveAgentTask,
+    approveCustomerReminder,
     askAiAssistant,
     clearAuthSession,
     dismissAgentTask,
+    dismissCustomerReminder,
     fetchAgents,
     fetchAgentTasks,
     fetchAiHistory,
@@ -11,20 +13,30 @@ import {
     fetchBusinessProfile,
     fetchBusinessSettings,
     fetchCurrentUser,
+    fetchCustomerReminders,
     fetchHealth,
+    fetchNotificationChannels,
+    fetchPaymentQr,
     getApiBaseUrl,
     getAuthToken,
     getSavedSession,
     loginUser,
     logoutUser,
+    markReminderManuallyShared,
     pauseAgent,
     registerBusiness,
+    removePaymentQr,
+    requestForgotPassword,
+    resetPasswordWithToken,
     resumeAgent,
     runAgent,
     saveAuthSession,
+    sendCustomerReminder,
     setApiBaseUrl,
     updateBusinessProfile,
-    updateBusinessSettings
+    updateBusinessSettings,
+    updatePaymentQrMeta,
+    uploadPaymentQrFile
 } from "./api.js";
 import {
     bindErpEvents,
@@ -88,15 +100,29 @@ function hideFeedback(nodeId) {
     node.className = "feedback-banner hidden";
 }
 
+function isDemoSession() {
+    return currentSession?.user?.email?.toLowerCase() === "demo.owner@vyapaarflow.local";
+}
+
 function updateSessionChrome() {
     const userBadge = el("topbarUserBadge");
+    const demoBadge = el("topbarDemoBadge");
+    const demoGuide = el("demoGuideCard");
     const sidebarLabel = el("sidebarBusinessLabel");
     const logoutBtn = el("logoutBtn");
+    const demoActive = isDemoSession();
+
+    if (demoBadge) {
+        demoBadge.classList.toggle("hidden", !demoActive);
+    }
+    if (demoGuide) {
+        demoGuide.classList.toggle("hidden", !demoActive);
+    }
 
     if (currentSession?.user) {
         const bizName = currentSession.business?.businessName || `Business #${currentSession.user.businessId}`;
         setBadge(userBadge, `${currentSession.user.fullName} (${currentSession.user.role})`, "success");
-        sidebarLabel.textContent = bizName;
+        sidebarLabel.textContent = demoActive ? `${bizName} (DEMO DATA)` : bizName;
         logoutBtn.classList.remove("hidden");
     } else {
         setBadge(userBadge, "Not Signed In", "neutral");
@@ -318,11 +344,263 @@ function renderAiChatResult(res) {
 
 async function loadAgentsView() {
     try {
-        const [agentsRes, tasksRes] = await Promise.all([fetchAgents(), fetchAgentTasks()]);
+        const [agentsRes, tasksRes, remRes] = await Promise.all([
+            fetchAgents(),
+            fetchAgentTasks(),
+            fetchCustomerReminders()
+        ]);
         renderAgentCards(agentsRes.data || []);
         renderAgentTasks(tasksRes.data || []);
+        renderCustomerReminders(remRes.data);
     } catch (error) {
         handlePossibleAuthError(error);
+    }
+}
+
+function downloadDataUrl(dataUrl, filename) {
+    if (!dataUrl) return;
+    const link = document.createElement("a");
+    link.href = dataUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+}
+
+function renderCustomerReminders(overview) {
+    if (!overview) return;
+    if (el("reminderProviderNotice")) {
+        el("reminderProviderNotice").textContent = overview.providerNotice || "-";
+    }
+    const qrWrap = el("reminderQrSummary");
+    if (qrWrap) {
+        if (overview.qrConfigured && overview.qrDataUrl) {
+            qrWrap.classList.remove("hidden");
+            el("reminderQrPreviewImg").src = overview.qrDataUrl;
+            el("reminderQrLabel").textContent = overview.paymentDisplayName || "Shop Owner Payment QR";
+            el("reminderQrMeta").textContent = overview.upiId ? `UPI ID: ${overview.upiId}` : "QR image configured for manual sharing";
+            el("downloadReminderQrBtn").onclick = () => downloadDataUrl(overview.qrDataUrl, "shop-payment-qr.png");
+        } else {
+            qrWrap.classList.add("hidden");
+        }
+    }
+
+    const tbody = el("remindersTableBody");
+    if (!tbody) return;
+    tbody.replaceChildren();
+    const list = overview.reminders || [];
+    if (!list.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 6;
+        td.textContent = "No customer reminders generated yet. Run the Customer Due Reminder Agent above.";
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+    }
+
+    list.forEach((r) => {
+        const tr = document.createElement("tr");
+
+        const tdCust = document.createElement("td");
+        tdCust.textContent = `${r.customerName}${r.customerPhone ? " (" + r.customerPhone + ")" : ""}`;
+        tr.appendChild(tdCust);
+
+        const tdInv = document.createElement("td");
+        tdInv.textContent = `${r.invoiceNumber || "-"}${r.dueDate ? " | Due " + r.dueDate : ""}`;
+        tr.appendChild(tdInv);
+
+        const tdAmt = document.createElement("td");
+        tdAmt.textContent = formatMoney(r.outstandingAmount);
+        tr.appendChild(tdAmt);
+
+        const tdMsg = document.createElement("td");
+        const msgDiv = document.createElement("div");
+        msgDiv.style.fontSize = "12px";
+        msgDiv.textContent = r.messageText;
+        const qrTag = document.createElement("span");
+        qrTag.className = `badge ${r.qrIncluded ? "badge-success" : "badge-warning"}`;
+        qrTag.style.marginTop = "4px";
+        qrTag.textContent = r.qrIncluded ? "Owner QR Attached" : "No QR Uploaded";
+        tdMsg.appendChild(msgDiv);
+        tdMsg.appendChild(qrTag);
+        tr.appendChild(tdMsg);
+
+        const tdStatus = document.createElement("td");
+        const st = document.createElement("span");
+        const variant = (r.status === "PENDING_APPROVAL" || r.status === "SENDING") ? "warning"
+            : (r.status === "DISMISSED" || r.status === "FAILED") ? "danger" : "success";
+        st.className = `badge badge-${variant}`;
+        st.textContent = r.status;
+        tdStatus.appendChild(st);
+        if (r.deliveryChannel && r.deliveryChannel !== "NONE") {
+            const chInfo = document.createElement("div");
+            chInfo.style.fontSize = "11px";
+            chInfo.style.color = "var(--text-muted)";
+            chInfo.style.marginTop = "4px";
+            chInfo.textContent = `Via ${r.deliveryChannel}${r.providerMessageId ? " (" + r.providerMessageId.slice(0, 18) + ")" : ""}`;
+            tdStatus.appendChild(chInfo);
+        }
+        if (r.lastError) {
+            const errDiv = document.createElement("div");
+            errDiv.style.fontSize = "11px";
+            errDiv.style.color = "var(--status-danger)";
+            errDiv.style.marginTop = "2px";
+            errDiv.textContent = r.lastError;
+            tdStatus.appendChild(errDiv);
+        }
+        tr.appendChild(tdStatus);
+
+        const tdAct = document.createElement("td");
+        const row = document.createElement("div");
+        row.className = "btn-row";
+
+        if (r.status === "PENDING_APPROVAL") {
+            const appBtn = document.createElement("button");
+            appBtn.type = "button";
+            appBtn.className = "btn btn-primary btn-sm";
+            appBtn.textContent = "Approve";
+            appBtn.addEventListener("click", async () => {
+                try {
+                    const res = await approveCustomerReminder(r.id);
+                    showFeedback("agentFeedback", res.message, "success");
+                    await loadAgentsView();
+                } catch (err) {
+                    showFeedback("agentFeedback", err.message, "error");
+                }
+            });
+            const disBtn = document.createElement("button");
+            disBtn.type = "button";
+            disBtn.className = "btn btn-sm btn-danger";
+            disBtn.textContent = "Dismiss";
+            disBtn.addEventListener("click", async () => {
+                try {
+                    const res = await dismissCustomerReminder(r.id);
+                    showFeedback("agentFeedback", res.message, "success");
+                    await loadAgentsView();
+                } catch (err) {
+                    showFeedback("agentFeedback", err.message, "error");
+                }
+            });
+            row.appendChild(appBtn);
+            row.appendChild(disBtn);
+        }
+
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "btn btn-sm";
+        copyBtn.textContent = "Copy Text";
+        copyBtn.addEventListener("click", async () => {
+            try {
+                if (navigator.clipboard?.writeText) {
+                    await navigator.clipboard.writeText(r.messageText);
+                }
+                showFeedback("agentFeedback", "Reminder message copied to clipboard.", "success");
+            } catch {
+                showFeedback("agentFeedback", "Copy failed; copy text manually from the row.", "error");
+            }
+        });
+        row.appendChild(copyBtn);
+
+        if (r.status === "APPROVED" || r.status === "FAILED") {
+            const chSel = document.createElement("select");
+            chSel.className = "form-input";
+            chSel.style.width = "auto";
+            chSel.style.padding = "4px 6px";
+            chSel.style.fontSize = "12px";
+            (overview.channels || []).filter((ch) => ch.channel !== "MANUAL_SHARE").forEach((ch) => {
+                const opt = document.createElement("option");
+                opt.value = ch.channel;
+                opt.textContent = `${ch.channel}${ch.configured ? "" : " (Not Configured)"}`;
+                chSel.appendChild(opt);
+            });
+            const destInput = document.createElement("input");
+            destInput.type = "text";
+            destInput.className = "form-input";
+            destInput.style.width = "140px";
+            destInput.style.padding = "4px 6px";
+            destInput.style.fontSize = "12px";
+            const syncPlaceholder = () => {
+                if (chSel.value === "EMAIL") {
+                    destInput.value = r.customerEmail || "";
+                    destInput.placeholder = "customer@email";
+                } else {
+                    destInput.value = r.customerPhone || "";
+                    destInput.placeholder = "Phone number";
+                }
+            };
+            syncPlaceholder();
+            chSel.addEventListener("change", syncPlaceholder);
+
+            const sendBtn = document.createElement("button");
+            sendBtn.type = "button";
+            sendBtn.className = "btn btn-primary btn-sm";
+            sendBtn.textContent = r.status === "FAILED" ? "Retry" : "Send";
+            sendBtn.addEventListener("click", async () => {
+                sendBtn.disabled = true;
+                try {
+                    const res = await sendCustomerReminder(r.id, chSel.value, destInput.value);
+                    showFeedback("agentFeedback", res.message, res.data?.status === "FAILED" ? "error" : "success");
+                    await loadAgentsView();
+                } catch (err) {
+                    showFeedback("agentFeedback", err.message, "error");
+                } finally {
+                    sendBtn.disabled = false;
+                }
+            });
+
+            const shareBtn = document.createElement("button");
+            shareBtn.type = "button";
+            shareBtn.className = "btn btn-sm";
+            shareBtn.textContent = "Mark Shared";
+            shareBtn.addEventListener("click", async () => {
+                try {
+                    const res = await markReminderManuallyShared(r.id);
+                    showFeedback("agentFeedback", res.message, "success");
+                    await loadAgentsView();
+                } catch (err) {
+                    showFeedback("agentFeedback", err.message, "error");
+                }
+            });
+
+            row.appendChild(chSel);
+            row.appendChild(destInput);
+            row.appendChild(sendBtn);
+            row.appendChild(shareBtn);
+        }
+
+        tdAct.appendChild(row);
+        tr.appendChild(tdAct);
+        tbody.appendChild(tr);
+    });
+
+    const histBody = el("deliveryHistoryTableBody");
+    if (histBody) {
+        histBody.replaceChildren();
+        const hist = overview.deliveryHistory || [];
+        if (!hist.length) {
+            const tr = document.createElement("tr");
+            const td = document.createElement("td");
+            td.colSpan = 4;
+            td.textContent = "No notification delivery events recorded yet.";
+            tr.appendChild(td);
+            histBody.appendChild(tr);
+        } else {
+            hist.forEach((h) => {
+                const tr = document.createElement("tr");
+                [
+                    h.reminderId ? `#${h.reminderId}` : "-",
+                    h.action,
+                    h.details || "-",
+                    h.createdAt ? new Date(h.createdAt).toLocaleString() : "-"
+                ].forEach((val) => {
+                    const td = document.createElement("td");
+                    td.textContent = String(val);
+                    tr.appendChild(td);
+                });
+                histBody.appendChild(tr);
+            });
+        }
     }
 }
 
@@ -491,7 +769,12 @@ function renderAgentTasks(tasks) {
 
 async function loadBusinessView() {
     try {
-        const [profRes, setRes] = await Promise.all([fetchBusinessProfile(), fetchBusinessSettings()]);
+        const [profRes, setRes, qrRes, chanRes] = await Promise.all([
+            fetchBusinessProfile(),
+            fetchBusinessSettings(),
+            fetchPaymentQr(),
+            fetchNotificationChannels()
+        ]);
         const p = profRes.data;
         el("profBusinessName").value = p.businessName || "";
         el("profBusinessType").value = p.businessType || "";
@@ -509,8 +792,68 @@ async function loadBusinessView() {
         el("setTaxEnabled").checked = Boolean(s.taxEnabled);
         el("setReminderEnabled").checked = Boolean(s.reminderEnabled);
         el("setAllowNegativeStock").checked = Boolean(s.allowNegativeStock);
+
+        renderOwnerPaymentQr(qrRes.data);
+        renderNotificationChannels(chanRes.data);
     } catch (error) {
         handlePossibleAuthError(error);
+    }
+}
+
+function renderNotificationChannels(statusData) {
+    const grid = el("notificationChannelsGrid");
+    if (!grid || !statusData) return;
+    grid.replaceChildren();
+    (statusData.channels || []).forEach((ch) => {
+        const item = document.createElement("div");
+        item.className = "kv-item";
+        const lbl = document.createElement("div");
+        lbl.className = "kv-label";
+        lbl.textContent = ch.displayName;
+        const badgeWrap = document.createElement("div");
+        badgeWrap.style.margin = "4px 0 6px";
+        const badge = document.createElement("span");
+        badge.className = `badge ${ch.configured ? "badge-success" : "badge-warning"}`;
+        badge.textContent = ch.statusLabel;
+        badgeWrap.appendChild(badge);
+        const desc = document.createElement("div");
+        desc.className = "kpi-meta";
+        desc.textContent = ch.details;
+        item.appendChild(lbl);
+        item.appendChild(badgeWrap);
+        item.appendChild(desc);
+        grid.appendChild(item);
+    });
+}
+
+function renderOwnerPaymentQr(qr) {
+    if (!qr) return;
+    if (el("qrPaymentDisplayName")) el("qrPaymentDisplayName").value = qr.paymentDisplayName || "";
+    if (el("qrUpiId")) el("qrUpiId").value = qr.upiId || "";
+    if (el("qrInstructions")) el("qrInstructions").value = qr.paymentInstructions || "";
+
+    const badge = el("ownerQrStatusBadge");
+    const emptyText = el("ownerQrEmptyText");
+    const img = el("ownerQrPreviewImg");
+    const meta = el("ownerQrPreviewMeta");
+    const removeBtn = el("removeQrBtn");
+
+    if (qr.configured && qr.qrDataUrl) {
+        setBadge(badge, "QR Configured", "success");
+        emptyText.classList.add("hidden");
+        img.src = qr.qrDataUrl;
+        img.classList.remove("hidden");
+        meta.classList.remove("hidden");
+        el("ownerQrPreviewTitle").textContent = qr.paymentDisplayName || "Shop Payment QR";
+        el("ownerQrPreviewSub").textContent = qr.upiId ? `UPI: ${qr.upiId}` : (qr.mimeType || "Saved image");
+        removeBtn.classList.remove("hidden");
+    } else {
+        setBadge(badge, "Not Configured", "neutral");
+        emptyText.classList.remove("hidden");
+        img.removeAttribute("src");
+        img.classList.add("hidden");
+        meta.classList.add("hidden");
+        removeBtn.classList.add("hidden");
     }
 }
 
@@ -546,25 +889,78 @@ function bindEvents() {
     document.querySelectorAll(".nav-item[data-view]").forEach((btn) => {
         btn.addEventListener("click", () => switchView(btn.dataset.view));
     });
+    document.querySelectorAll(".demo-nav-btn[data-view]").forEach((btn) => {
+        btn.addEventListener("click", () => switchView(btn.dataset.view));
+    });
 
     el("mobileMenuBtn").addEventListener("click", () => {
         el("sidebar").classList.toggle("open");
     });
 
-    el("showLoginTabBtn").addEventListener("click", () => {
-        el("showLoginTabBtn").classList.add("active");
-        el("showRegisterTabBtn").classList.remove("active");
-        el("loginForm").classList.remove("hidden");
-        el("registerForm").classList.add("hidden");
+    function showAuthSubForm(mode) {
+        const isLogin = mode === "login";
+        const isReg = mode === "register";
+        const isForgot = mode === "forgot";
+        const isReset = mode === "reset";
+        el("showLoginTabBtn").classList.toggle("active", isLogin || isForgot || isReset);
+        el("showRegisterTabBtn").classList.toggle("active", isReg);
+        el("loginForm").classList.toggle("hidden", !isLogin);
+        el("registerForm").classList.toggle("hidden", !isReg);
+        el("forgotPasswordForm").classList.toggle("hidden", !isForgot);
+        el("resetPasswordForm").classList.toggle("hidden", !isReset);
         hideFeedback("authFeedback");
+    }
+
+    el("showLoginTabBtn").addEventListener("click", () => showAuthSubForm("login"));
+    el("showRegisterTabBtn").addEventListener("click", () => showAuthSubForm("register"));
+    el("showForgotPasswordBtn").addEventListener("click", () => {
+        el("forgotEmail").value = el("loginEmail").value || "";
+        showAuthSubForm("forgot");
+    });
+    el("backToLoginFromForgot").addEventListener("click", () => showAuthSubForm("login"));
+    el("backToLoginFromReset").addEventListener("click", () => showAuthSubForm("login"));
+    el("openResetFormLink").addEventListener("click", () => showAuthSubForm("reset"));
+
+    el("forgotPasswordForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        hideFeedback("authFeedback");
+        el("forgotSubmitBtn").disabled = true;
+        try {
+            const res = await requestForgotPassword(el("forgotEmail").value);
+            const info = res.data;
+            const type = info?.emailDeliveryConfigured ? "success" : "success";
+            showFeedback("authFeedback", res.message, type);
+        } catch (err) {
+            showFeedback("authFeedback", err.message, "error");
+        } finally {
+            el("forgotSubmitBtn").disabled = false;
+        }
     });
 
-    el("showRegisterTabBtn").addEventListener("click", () => {
-        el("showRegisterTabBtn").classList.add("active");
-        el("showLoginTabBtn").classList.remove("active");
-        el("registerForm").classList.remove("hidden");
-        el("loginForm").classList.add("hidden");
+    el("resetPasswordForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
         hideFeedback("authFeedback");
+        const np = el("resetNewPassword").value;
+        const cp = el("resetConfirmPassword").value;
+        if (np !== cp) {
+            showFeedback("authFeedback", "New password and confirmation do not match.", "error");
+            return;
+        }
+        el("resetSubmitBtn").disabled = true;
+        try {
+            const res = await resetPasswordWithToken({
+                token: el("resetTokenInput").value,
+                newPassword: np,
+                confirmPassword: cp
+            });
+            el("resetPasswordForm").reset();
+            showAuthSubForm("login");
+            showFeedback("authFeedback", res.message, "success");
+        } catch (err) {
+            showFeedback("authFeedback", err.message, "error");
+        } finally {
+            el("resetSubmitBtn").disabled = false;
+        }
     });
 
     el("loginForm").addEventListener("submit", async (e) => {
@@ -652,6 +1048,63 @@ function bindEvents() {
 
     el("refreshOverviewBtn").addEventListener("click", loadAiDashboard);
     el("refreshAgentsBtn").addEventListener("click", loadAgentsView);
+    if (el("refreshRemindersBtn")) {
+        el("refreshRemindersBtn").addEventListener("click", loadAgentsView);
+    }
+
+    if (el("paymentQrMetaForm")) {
+        el("paymentQrMetaForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            hideFeedback("qrFeedback");
+            try {
+                const res = await updatePaymentQrMeta({
+                    paymentDisplayName: el("qrPaymentDisplayName").value,
+                    upiId: el("qrUpiId").value,
+                    paymentInstructions: el("qrInstructions").value
+                });
+                renderOwnerPaymentQr(res.data);
+                showFeedback("qrFeedback", res.message, "success");
+            } catch (err) {
+                showFeedback("qrFeedback", err.message, "error");
+            }
+        });
+    }
+
+    if (el("paymentQrUploadForm")) {
+        el("paymentQrUploadForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            hideFeedback("qrFeedback");
+            const file = el("ownerQrFileInput").files?.[0];
+            if (!file) {
+                showFeedback("qrFeedback", "Please choose a PNG, JPG, or WEBP QR image file.", "error");
+                return;
+            }
+            el("uploadQrBtn").disabled = true;
+            try {
+                const res = await uploadPaymentQrFile(file);
+                el("ownerQrFileInput").value = "";
+                renderOwnerPaymentQr(res.data);
+                showFeedback("qrFeedback", res.message, "success");
+            } catch (err) {
+                showFeedback("qrFeedback", err.message, "error");
+            } finally {
+                el("uploadQrBtn").disabled = false;
+            }
+        });
+    }
+
+    if (el("removeQrBtn")) {
+        el("removeQrBtn").addEventListener("click", async () => {
+            hideFeedback("qrFeedback");
+            try {
+                const res = await removePaymentQr();
+                renderOwnerPaymentQr(res.data);
+                showFeedback("qrFeedback", res.message, "success");
+            } catch (err) {
+                showFeedback("qrFeedback", err.message, "error");
+            }
+        });
+    }
 
     el("businessProfileForm").addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -707,6 +1160,17 @@ async function init() {
     bindEvents();
     await runHealthCheck();
     await restoreSession();
+    const params = new URLSearchParams(window.location.search);
+    const resetToken = params.get("resetToken");
+    if (resetToken && !currentSession) {
+        switchView("auth-view");
+        el("loginForm").classList.add("hidden");
+        el("registerForm").classList.add("hidden");
+        el("forgotPasswordForm").classList.add("hidden");
+        el("resetPasswordForm").classList.remove("hidden");
+        el("resetTokenInput").value = resetToken;
+        return;
+    }
     switchView(activeNavView);
 }
 

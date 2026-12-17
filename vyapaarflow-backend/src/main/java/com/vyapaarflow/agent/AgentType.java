@@ -1,32 +1,42 @@
 package com.vyapaarflow.agent;
 
 /**
- * Controlled business automation agent types supported in VyapaarFlow.
+ * Controlled business automation agent types supported in VyapaarFlow (7 presentation workflows).
  */
 public enum AgentType {
+    OVERDUE_RECEIVABLE_DETECTOR(
+            "Customer Due Reminder Agent",
+            "Detects overdue customer balances, drafts personalized reminders with owner payment QR, and awaits approval.",
+            true
+    ),
     LOW_STOCK_MONITOR(
-            "Low-Stock Monitoring Agent",
+            "Inventory Monitoring Agent",
             "Detects products below minimum stock thresholds and prepares reorder suggestions.",
             false
     ),
-    OVERDUE_RECEIVABLE_DETECTOR(
-            "Overdue Customer Reminder Agent",
-            "Identifies overdue customer balances and drafts payment reminders for owner approval.",
-            true
+    SALES_ANALYSIS(
+            "Sales Analysis Agent",
+            "Analyzes daily and monthly sales trends, growth, and top/slow-moving products.",
+            false
     ),
-    DAILY_BUSINESS_SUMMARY(
-            "Daily Business Summary Agent",
-            "Prepares daily sales, profit, and collection summary briefs for the owner.",
+    CUSTOMER_INSIGHTS(
+            "Customer Insights Agent",
+            "Identifies repeat buyers, purchase patterns, and customer overdue/opt-out trends.",
             false
     ),
     EXPENSE_MONITOR(
             "Expense Monitoring Agent",
-            "Flags unusual month-over-month expense spikes across operating categories.",
+            "Detects unusual month-over-month expense spikes across operating categories.",
             false
     ),
-    PERFORMANCE_ALERT(
-            "Business Performance Alert Agent",
-            "Monitors margin compression, supplier due deadlines, and sales trends.",
+    SUPPLIER_PAYMENT(
+            "Supplier Payment Agent",
+            "Monitors open supplier payables and unpaid purchase invoices for payment scheduling.",
+            false
+    ),
+    DAILY_BUSINESS_SUMMARY(
+            "Business Report Agent",
+            "Prepares daily, weekly, and monthly sales, profit, and collection summaries.",
             false
     );
 

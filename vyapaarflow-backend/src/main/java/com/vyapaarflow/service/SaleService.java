@@ -125,29 +125,42 @@ public class SaleService {
             throw new ConflictException("Invoice number '" + invoiceNo + "' already exists.");
         }
 
-        BigDecimal subtotal = BigDecimal.ZERO;
+        BigDecimal subtotal = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
         List<SaleItem> saleItems = new ArrayList<>();
         List<Product> updatedProducts = new ArrayList<>();
         List<StockMovement> movements = new ArrayList<>();
 
         for (SaleLineRequest line : req.items()) {
+            if (line.quantity() == null) {
+                throw new BadRequestException("Quantity is required for each sale item.");
+            }
+            BigDecimal quantity = line.quantity().setScale(3, RoundingMode.HALF_UP);
+            if (quantity.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new BadRequestException("Quantity must be greater than zero.");
+            }
+
             Product product = productRepository.findByIdAndBusinessId(line.productId(), businessId)
                     .orElseThrow(() -> new ResourceNotFoundException("Product ID " + line.productId() + " not found."));
+            if (!product.isActive()) {
+                throw new BadRequestException("Product '" + product.getName() + "' is inactive and cannot be sold.");
+            }
+            if (product.getSellingPrice() == null || product.getSellingPrice().compareTo(BigDecimal.ZERO) < 0) {
+                throw new BadRequestException("Product '" + product.getName() + "' does not have a valid selling price.");
+            }
 
-            BigDecimal newStock = product.getCurrentStock().subtract(line.quantity());
+            BigDecimal newStock = product.getCurrentStock().subtract(quantity);
             if (newStock.compareTo(BigDecimal.ZERO) < 0 && !settings.isAllowNegativeStock()) {
                 throw new BadRequestException("Insufficient stock for '" + product.getName()
                         + "'. Available: " + product.getCurrentStock() + " " + product.getUnit());
             }
 
-            BigDecimal unitPrice = line.unitPrice() != null
-                    ? line.unitPrice().setScale(2, RoundingMode.HALF_UP)
-                    : product.getSellingPrice();
-            BigDecimal lineTotal = line.quantity().multiply(unitPrice).setScale(2, RoundingMode.HALF_UP);
+            // Always use the product's saved selling price as authoritative rate (never client-supplied unitPrice)
+            BigDecimal unitPrice = product.getSellingPrice().setScale(2, RoundingMode.HALF_UP);
+            BigDecimal lineTotal = quantity.multiply(unitPrice).setScale(2, RoundingMode.HALF_UP);
             BigDecimal costSnapshot = product.getPurchasePrice().setScale(2, RoundingMode.HALF_UP);
-            BigDecimal lineCogs = line.quantity().multiply(costSnapshot).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal lineCogs = quantity.multiply(costSnapshot).setScale(2, RoundingMode.HALF_UP);
 
-            subtotal = subtotal.add(lineTotal);
+            subtotal = subtotal.add(lineTotal).setScale(2, RoundingMode.HALF_UP);
             product.setCurrentStock(newStock);
             updatedProducts.add(product);
 
@@ -155,7 +168,7 @@ public class SaleService {
             item.setBusinessId(businessId);
             item.setProductId(product.getId());
             item.setProductNameSnapshot(product.getName());
-            item.setQuantity(line.quantity());
+            item.setQuantity(quantity);
             item.setUnitPrice(unitPrice);
             item.setCostSnapshot(costSnapshot);
             item.setLineTotal(lineTotal);
@@ -166,7 +179,7 @@ public class SaleService {
             mv.setBusinessId(businessId);
             mv.setProductId(product.getId());
             mv.setMovementType("SALE_OUT");
-            mv.setQuantityChange(line.quantity().negate());
+            mv.setQuantityChange(quantity.negate());
             mv.setBalanceAfter(newStock);
             mv.setUnitCost(costSnapshot);
             mv.setReferenceType("SALE");
@@ -176,16 +189,21 @@ public class SaleService {
         }
 
         BigDecimal discount = req.discountAmount() != null
-                ? req.discountAmount().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
+                ? req.discountAmount().setScale(2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        if (discount.compareTo(BigDecimal.ZERO) < 0) {
+            throw new BadRequestException("Discount cannot be negative.");
+        }
         if (discount.compareTo(subtotal) > 0) {
             throw new BadRequestException("Discount cannot exceed subtotal (" + subtotal + ").");
         }
 
-        BigDecimal taxable = subtotal.subtract(discount);
+        // Authoritative tax calculation derived from business settings (never client-supplied taxAmount)
+        BigDecimal taxable = subtotal.subtract(discount).setScale(2, RoundingMode.HALF_UP);
         BigDecimal tax;
-        if (req.taxAmount() != null) {
-            tax = req.taxAmount().setScale(2, RoundingMode.HALF_UP);
-        } else if (settings.isTaxEnabled() && settings.getDefaultTaxRate().compareTo(BigDecimal.ZERO) > 0) {
+        if (settings.isTaxEnabled()
+                && settings.getDefaultTaxRate() != null
+                && settings.getDefaultTaxRate().compareTo(BigDecimal.ZERO) > 0) {
             tax = taxable.multiply(settings.getDefaultTaxRate())
                     .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
         } else {
@@ -207,6 +225,9 @@ public class SaleService {
             paidAmount = totalAmount;
         }
 
+        if (paidAmount.compareTo(BigDecimal.ZERO) < 0) {
+            throw new BadRequestException("Paid amount cannot be negative.");
+        }
         if (paidAmount.compareTo(totalAmount) > 0) {
             throw new BadRequestException("Paid amount cannot exceed total invoice amount (" + totalAmount + ").");
         }

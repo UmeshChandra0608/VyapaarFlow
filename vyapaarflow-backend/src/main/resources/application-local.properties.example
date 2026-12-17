@@ -5,3 +5,27 @@
 spring.datasource.username=root
 spring.datasource.password=YOUR_MYSQL_PASSWORD
 app.security.jwt.secret=REPLACE_WITH_RANDOM_64_CHAR_LOCAL_JWT_SECRET
+
+# Optional local Ollama override:
+# app.ai.enabled=true
+# app.ai.ollama.base-url=http://localhost:11434
+# app.ai.ollama.model=llama3.2:latest
+
+# Optional SMTP email override (leave disabled if testing offline/manual sharing):
+# app.mail.enabled=false
+# app.mail.smtp.host=smtp.example.com
+# app.mail.smtp.port=587
+# app.mail.smtp.username=YOUR_SMTP_USERNAME
+# app.mail.smtp.password=YOUR_SMTP_PASSWORD
+# app.mail.from=noreply@example.com
+# app.mail.tls-mode=STARTTLS
+
+# Optional WhatsApp (Meta Cloud API) & SMS overrides:
+# app.notifications.whatsapp.enabled=false
+# app.notifications.whatsapp.phone-number-id=YOUR_PHONE_NUMBER_ID
+# app.notifications.whatsapp.access-token=YOUR_WHATSAPP_ACCESS_TOKEN
+# app.notifications.sms.enabled=false
+# app.notifications.sms.provider-name=UNCONFIGURED
+# app.notifications.sms.account-sid=YOUR_TWILIO_ACCOUNT_SID
+# app.notifications.sms.auth-token=YOUR_TWILIO_AUTH_TOKEN
+# app.notifications.sms.from-number=+10000000000

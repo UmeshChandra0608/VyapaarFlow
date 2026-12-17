@@ -54,9 +54,10 @@ export function clearAuthSession() {
 export async function apiRequest(path, options = {}) {
     const url = `${getApiBaseUrl()}${path}`;
     const token = getAuthToken();
+    const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
     const headers = {
         "Accept": "application/json",
-        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...(!isFormData && options.body ? { "Content-Type": "application/json" } : {}),
         ...(token && !options.skipAuth ? { "Authorization": `Bearer ${token}` } : {}),
         ...(options.headers || {})
     };
@@ -101,6 +102,12 @@ export const loginUser = (body) =>
 export const logoutUser = () =>
     apiRequest("/api/auth/logout", { method: "POST" });
 
+export const requestForgotPassword = (email) =>
+    apiRequest("/api/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }), skipAuth: true });
+
+export const resetPasswordWithToken = (body) =>
+    apiRequest("/api/auth/reset-password", { method: "POST", body: JSON.stringify(body), skipAuth: true });
+
 export const fetchCurrentUser = () =>
     apiRequest("/api/auth/me", { method: "GET" });
 
@@ -115,6 +122,43 @@ export const fetchBusinessSettings = () =>
 
 export const updateBusinessSettings = (body) =>
     apiRequest("/api/business/settings", { method: "PUT", body: JSON.stringify(body) });
+
+// Owner Payment QR & Customer Reminders
+export const fetchPaymentQr = () =>
+    apiRequest("/api/business/payment-qr", { method: "GET" });
+
+export const updatePaymentQrMeta = (body) =>
+    apiRequest("/api/business/payment-qr/meta", { method: "PUT", body: JSON.stringify(body) });
+
+export const uploadPaymentQrFile = (file) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return apiRequest("/api/business/payment-qr", { method: "POST", body: fd });
+};
+
+export const removePaymentQr = () =>
+    apiRequest("/api/business/payment-qr", { method: "DELETE" });
+
+export const fetchCustomerReminders = () =>
+    apiRequest("/api/reminders", { method: "GET" });
+
+export const fetchNotificationChannels = () =>
+    apiRequest("/api/reminders/channels", { method: "GET" });
+
+export const approveCustomerReminder = (id) =>
+    apiRequest(`/api/reminders/${id}/approve`, { method: "POST" });
+
+export const dismissCustomerReminder = (id) =>
+    apiRequest(`/api/reminders/${id}/dismiss`, { method: "POST" });
+
+export const markReminderManuallyShared = (id) =>
+    apiRequest(`/api/reminders/${id}/mark-shared`, { method: "POST" });
+
+export const sendCustomerReminder = (id, channel, recipientContact) =>
+    apiRequest(`/api/reminders/${id}/send`, {
+        method: "POST",
+        body: JSON.stringify({ channel, recipientContact })
+    });
 
 // AI Business Intelligence
 export const fetchAiStatus = () =>
@@ -166,6 +210,9 @@ export const fetchProducts = (params = {}) => {
     const suffix = qs.toString() ? `?${qs.toString()}` : "";
     return apiRequest(`/api/products${suffix}`, { method: "GET" });
 };
+
+export const fetchProductById = (id) =>
+    apiRequest(`/api/products/${id}`, { method: "GET" });
 
 export const createProduct = (body) =>
     apiRequest("/api/products", { method: "POST", body: JSON.stringify(body) });
@@ -237,4 +284,13 @@ export const createExpense = (body) =>
 // Analytics & Reports
 export const fetchDashboardAnalytics = () =>
     apiRequest("/api/analytics/dashboard", { method: "GET" });
+
+export const fetchAnalyticsGraphs = (range = "30d") =>
+    apiRequest(`/api/analytics/graphs?range=${encodeURIComponent(range)}`, { method: "GET" });
+
+export const requestAiChartAnalysis = (question, range = "30d") =>
+    apiRequest("/api/analytics/ai-chart", {
+        method: "POST",
+        body: JSON.stringify({ question, range })
+    });
 

@@ -27,8 +27,21 @@ public class BusinessSettings {
     @Column(name = "upi_id", length = 120)
     private String upiId;
 
+    @Column(name = "payment_display_name", length = 120)
+    private String paymentDisplayName;
+
     @Column(name = "payment_instructions", length = 500)
     private String paymentInstructions;
+
+    @Lob
+    @Column(name = "payment_qr_data", columnDefinition = "MEDIUMTEXT")
+    private String paymentQrData;
+
+    @Column(name = "payment_qr_mime_type", length = 60)
+    private String paymentQrMimeType;
+
+    @Column(name = "payment_qr_updated_at")
+    private Instant paymentQrUpdatedAt;
 
     @Column(name = "tax_enabled", nullable = false)
     private boolean taxEnabled = false;
@@ -66,8 +79,20 @@ public class BusinessSettings {
     public String getUpiId() { return upiId; }
     public void setUpiId(String upiId) { this.upiId = upiId; }
 
+    public String getPaymentDisplayName() { return paymentDisplayName; }
+    public void setPaymentDisplayName(String paymentDisplayName) { this.paymentDisplayName = paymentDisplayName; }
+
     public String getPaymentInstructions() { return paymentInstructions; }
     public void setPaymentInstructions(String paymentInstructions) { this.paymentInstructions = paymentInstructions; }
+
+    public String getPaymentQrData() { return paymentQrData; }
+    public void setPaymentQrData(String paymentQrData) { this.paymentQrData = paymentQrData; }
+
+    public String getPaymentQrMimeType() { return paymentQrMimeType; }
+    public void setPaymentQrMimeType(String paymentQrMimeType) { this.paymentQrMimeType = paymentQrMimeType; }
+
+    public Instant getPaymentQrUpdatedAt() { return paymentQrUpdatedAt; }
+    public void setPaymentQrUpdatedAt(Instant paymentQrUpdatedAt) { this.paymentQrUpdatedAt = paymentQrUpdatedAt; }
 
     public boolean isTaxEnabled() { return taxEnabled; }
     public void setTaxEnabled(boolean taxEnabled) { this.taxEnabled = taxEnabled; }

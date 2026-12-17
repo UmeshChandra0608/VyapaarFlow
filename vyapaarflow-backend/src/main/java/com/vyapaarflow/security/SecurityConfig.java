@@ -61,7 +61,10 @@ public class SecurityConfig {
                                 "/api/health",
                                 "/api/system/info",
                                 "/api/auth/register",
-                                "/api/auth/login"
+                                "/api/auth/login",
+                                "/api/auth/forgot-password",
+                                "/api/auth/reset-password",
+                                "/api/public/qr/**"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )

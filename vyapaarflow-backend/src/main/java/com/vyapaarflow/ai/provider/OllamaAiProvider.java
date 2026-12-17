@@ -157,4 +157,36 @@ public class OllamaAiProvider implements AiProvider {
             throw new IllegalStateException("Ollama inference failed: " + ex.getMessage(), ex);
         }
     }
+
+    /**
+     * Requests a constrained JSON chart recommendation from Ollama using only precomputed metrics.
+     * Callers must validate the returned chartKey and chartType against allowlisted server values.
+     */
+    public String generateRawPrompt(String prompt, int maxTokens) {
+        Map<String, Object> payload = Map.of(
+                "model", configuredModel,
+                "prompt", prompt,
+                "stream", false,
+                "options", Map.of("temperature", 0.1, "num_predict", maxTokens)
+        );
+        String raw = restClient.post()
+                .uri("/api/generate")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(payload)
+                .retrieve()
+                .body(String.class);
+        if (raw == null || raw.isBlank()) {
+            throw new IllegalStateException("Empty response from Ollama");
+        }
+        try {
+            JsonNode root = objectMapper.readTree(raw);
+            String text = root.path("response").asText("").trim();
+            if (text.isEmpty()) {
+                throw new IllegalStateException("Blank response text from Ollama");
+            }
+            return text;
+        } catch (Exception ex) {
+            throw new IllegalStateException("Invalid Ollama JSON envelope: " + ex.getMessage(), ex);
+        }
+    }
 }
